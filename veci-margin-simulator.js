@@ -8,9 +8,12 @@
     });
   }
 
-  var SAP_LOGO_SVG = '<svg width="54" height="26" viewBox="0 0 54 26" xmlns="http://www.w3.org/2000/svg">'
-    + '<rect width="54" height="26" rx="4" fill="#005BD3"/>'
-    + '<text x="27" y="19" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="15" font-weight="900" fill="white" letter-spacing="1.5">SAP</text>'
+  /* SAP official logotype — blue rounded rect + white wordmark */
+  var SAP_LOGO_SVG = '<svg width="64" height="32" viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SAP">'
+    + '<rect width="64" height="32" rx="5" fill="#005BD3"/>'
+    + '<path d="M10.4 21.6c1.1.6 2.4.9 3.5.9 1.2 0 1.9-.4 1.9-1.1 0-.6-.4-1-1.7-1.5l-1-.4c-1.9-.7-2.9-1.8-2.9-3.4 0-2 1.6-3.3 4.1-3.3 1.2 0 2.4.3 3.3.7l-.7 2c-.9-.4-1.8-.6-2.6-.6-1 0-1.6.4-1.6 1 0 .6.5.9 1.6 1.3l1 .4c2 .7 3 1.8 3 3.5 0 2.1-1.6 3.5-4.4 3.5-1.4 0-2.8-.3-3.9-.9l1.4-2.1z" fill="white"/>'
+    + '<path d="M21 13h4.5c3 0 4.7 1.4 4.7 3.9 0 2.6-1.8 4-4.9 4H23.5v3.7H21V13zm2.5 5.9h1.7c1.5 0 2.3-.6 2.3-1.9 0-1.2-.8-1.8-2.2-1.8h-1.8v3.7z" fill="white"/>'
+    + '<path d="M35.5 13h2.8l4.3 11.6h-2.7l-.9-2.6H35l-.9 2.6h-2.6L35.5 13zm1.3 3.1l-1.2 3.6h2.5l-1.3-3.6z" fill="white"/>'
     + '</svg>';
 
   var template = document.createElement("template");
@@ -18,7 +21,19 @@
     <style>
       :host { display:block; position:relative; font-family:'72','Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:#1d2d3e; background:#f5f7fa; box-sizing:border-box; height:100%; overflow-y:auto; padding:16px; }
       * { box-sizing:border-box; }
-      .header-bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; background:linear-gradient(135deg,#0a2e5c 0%,#006666 100%); color:#fff; padding:12px 16px; border-radius:10px; margin-bottom:10px; gap:10px; }
+      /* SAP Fiori Shell Bar */
+      .sap-shell { background:#1b2a3b; color:#fff; border-radius:10px 10px 0 0; margin-bottom:0; }
+      .sap-shell-top { display:flex; align-items:center; justify-content:space-between; padding:0 16px; height:44px; border-bottom:1px solid rgba(255,255,255,0.12); }
+      .sap-shell-left { display:flex; align-items:center; gap:14px; }
+      .sap-product-name { font-size:14px; font-weight:600; letter-spacing:0.01em; color:#fff; border-left:1px solid rgba(255,255,255,0.22); padding-left:14px; }
+      .sap-product-name span { font-size:10.5px; font-weight:400; color:#8ba7c2; display:block; margin-top:1px; }
+      .sap-shell-right { display:flex; gap:6px; align-items:center; }
+      .sap-subbar { background:linear-gradient(90deg,#0a2e5c 0%,#006666 100%); padding:7px 16px; border-radius:0 0 10px 10px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; }
+      .sap-subbar-title { font-size:12px; color:#c8f0ee; font-weight:500; }
+      .sap-version-badge { background:rgba(255,255,255,0.12); color:#c8f0ee; font-size:10px; font-weight:700; padding:2px 8px; border-radius:10px; border:1px solid rgba(255,255,255,0.18); }
+
+      /* legacy alias kept for button styles */
+      .header-bar { display:none; }
       .header-left { display:flex; align-items:center; gap:12px; }
       .header-title h2 { margin:0; font-size:16px; font-weight:700; }
       .header-title p  { margin:2px 0 0; font-size:11px; color:#c8f0ee; }
@@ -63,20 +78,37 @@
       .toast.show { opacity:1; }
     </style>
 
-    <div class="header-bar">
-      <div class="header-left">
-        <span id="sapLogo"></span>
-        <div class="header-title">
-          <h2>Simulador Comercial P&times;Q &amp; Margen Tur&#237;stico</h2>
-          <p>Modelo VECI_FIN_PNL &middot; Elasticidad Volumen, Tarifa Media, Mix Digital y Proveedores</p>
+    <div class="sap-shell">
+      <div class="sap-shell-top">
+        <div class="sap-shell-left">
+          <span id="sapLogo"></span>
+          <div class="sap-product-name">
+            Simulador Comercial P&times;Q &amp; Margen
+            <span>Analytics Cloud &mdash; VECI_FIN_PNL</span>
+          </div>
+        </div>
+        <div class="sap-shell-right">
+          <button class="btn-slot" id="btnSlotA" title="Guardar Escenario A">A</button>
+          <button class="btn-slot" id="btnSlotB" title="Guardar Escenario B">B</button>
+          <button class="btn btn-reset" id="btnReset">Restaurar Base</button>
+          <button class="btn btn-sync" id="btnSync">Sincronizar VECI_FIN_PNL</button>
         </div>
       </div>
-      <div class="header-right">
-        <button class="btn-slot" id="btnSlotA" title="Guardar Escenario A">A</button>
-        <button class="btn-slot" id="btnSlotB" title="Guardar Escenario B">B</button>
-        <button class="btn btn-reset" id="btnReset">Restaurar Base</button>
-        <button class="btn btn-sync" id="btnSync">Sincronizar VECI_FIN_PNL</button>
+      <div class="sap-subbar">
+        <span class="sap-subbar-title">Elasticidad Volumen &middot; Tarifa Media &middot; Mix Digital &middot; Proveedores &mdash; Viajes El Corte Ingl&#233;s</span>
+        <span class="sap-version-badge">v1.0.0</span>
       </div>
+    </div>
+
+    <div class="header-bar">
+      <div class="header-left">
+        <span></span>
+        <div class="header-title">
+          <h2></h2>
+          <p></p>
+        </div>
+      </div>
+      <div class="header-right"></div>
     </div>
 
     <div class="params-bar">
@@ -143,6 +175,7 @@
       this._scenarios = [null, null];
       this._lastChangedBu = "BU1";
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
+      /* version badge is static in template */
       this._bindEvents();
       this._render();
     }
