@@ -1,8 +1,8 @@
 {
   "id": "com.veci.margin.simulator",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "name": "VECI Commercial Margin & PxQ Simulator",
-  "description": "Simulador comercial PxQ, mix digital vs oficina y cascada Waterfall de Margen Neto conectado a VECI_FIN_PNL.",
+  "description": "Simulador comercial PxQ, mix digital vs oficina, cascada Waterfall, Forecast predictivo, PVM Bridge, Goal Seek y Modo Experto conectado a VECI_FIN_PNL.",
   "newInstancePrefix": "MarginSimulator",
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
@@ -22,10 +22,14 @@
     "commRate":      { "type": "number", "default": 0.035 }
   },
   "methods": {
-    "getBuVolume": { "returnType": "number", "parameters": [{ "name": "buId", "type": "string" }] },
-    "getBuAsp":    { "returnType": "number", "parameters": [{ "name": "buId", "type": "string" }] },
-    "getBuMc1":    { "returnType": "number", "parameters": [{ "name": "buId", "type": "string" }] },
-    "getTotalMc1": { "returnType": "number" }
+    "getBuVolume":       { "returnType": "number", "parameters": [{ "name": "buId", "type": "string" }] },
+    "getBuAsp":          { "returnType": "number", "parameters": [{ "name": "buId", "type": "string" }] },
+    "getBuMc1":          { "returnType": "number", "parameters": [{ "name": "buId", "type": "string" }] },
+    "getTotalMc1":       { "returnType": "number" },
+    "getForecastTotal12m": { "returnType": "number" },
+    "getBestAlgorithm":  { "returnType": "string" },
+    "getBestMAPE":       { "returnType": "number" },
+    "getSeasonalIndex":  { "returnType": "number", "parameters": [{ "name": "monthIdx", "type": "number" }] }
   },
   "events": {
     "onChange":    { "description": "Se dispara al mover cualquier slider comercial" },

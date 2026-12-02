@@ -7,14 +7,75 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [2.0.0] — Diciembre 2026
+
+### Añadido
+
+#### 1. Descomposición Precio–Volumen–Mix (PVM Bridge SVG)
+- Mini-waterfall SVG de 4 efectos: **Efecto Volumen** (Δ Pax), **Efecto Precio** (Δ ASP), **Efecto Mix de Canal** (Δ margen digital/físico), **Efecto Proveedores/COGS**.
+- Visible automáticamente bajo el Waterfall principal cuando hay Escenario A guardado.
+- El total de los 4 efectos = ΔMC I (actual vs Escenario A). Barras verdes/rojas según signo.
+
+#### 2. Cinco algoritmos de Forecast nativos JS
+- **Holt-Winters Multiplicativo (Triple Suavizado):** captura nivel + tendencia + estacionalidad mensual. Principal para turismo VECI.
+- **Damped Holt:** proyección con tendencia amortiguada (parámetro φ), evita sobreproyección en horizontes largos.
+- **OLS Estacional:** regresión lineal sobre serie desestacionalizada + índices estacionales históricos.
+- **WMA Estacional:** media ponderada de los últimos 6 meses desestacionalizados, mayor peso a meses recientes.
+- **Ensemble:** media de los algoritmos activos para reducir riesgo de error individual.
+- Selector de algoritmos con chips de colores: Holt-Winters (azul), Damped Holt (teal), OLS (ámbar), WMA (verde), Ensemble (morado).
+
+#### 3. Backtesting Automático con Holdout 6 meses
+- Tabla comparativa: MAPE (%), RMSE (k€), Sesgo/Bias (%), Forecast Total Anual (k€).
+- Insignia **★ Mejor Ajuste** al algoritmo con menor MAPE.
+- Botón "Aplicar" en cada fila para seleccionar ese algoritmo como principal activo.
+
+#### 4. Gráfico de Forecast interactivo SVG (36 puntos)
+- 24 meses históricos (Ene 2024 – Dic 2025) + 12 meses forecast (Ene 2026 – Dic 2026).
+- Línea divisoria actu/fcst con etiquetas. Línea de actuals en azul marino continua.
+- Líneas de forecast por algoritmo en colores corporativos, discontinuas.
+- Bandas de confianza ±8%/±16% alrededor del mejor algoritmo (relleno semitransparente).
+- Puntos rojos en meses atípicos (Nov 2024 — huelga proveedor) si no están suavizados.
+- 4 botones de zoom: **Todo 36m** / **Histórico 24m** / **Próx. 6m** / **Forecast 12m**.
+- Override de negocio: forecast escalado por TTV actual / TTV base histórico.
+
+#### 5. Suavizado de Atípicos Históricos (Outlier Smoothing)
+- Toggle "Suavizar Atípicos": detecta Nov 2024 (huelga proveedor, índice 10) y lo imputa como media de meses adyacentes para que no contamine los índices estacionales.
+
+#### 6. Descomposición de la Serie Temporal
+- **Mini-chart de Índices Estacionales:** 12 barras (Ene–Dic), azul si factor >1×, naranja si <1×. Labels "1,45x / 0,68x" etc.
+- **Mini-chart de Tendencia Desestacionalizada:** serie desestacionalizada + recta OLS en verde para visualizar si el negocio crece estructuralmente.
+
+#### 7. Marcadores de Eventos (Calendar Overrides) — panel colapsable
+- Toggle Semana Santa Móvil: **Marzo ↔ Abril** (boost ×1.08 / descuento ×0.92 en el mes correspondiente).
+- Hasta 4 slots de campaña con [selector de mes] + [% ajuste -30 a +30%] + botón ×. Se aplican sobre el forecast estadístico del mes elegido.
+
+#### 8. Buscador de Objetivo Inverso (Goal Seek Comercial)
+- Entrada: MC I anual objetivo en k€. Palancas: Volumen Pax / Tarifa Media ASP / Mix Digital.
+- Búsqueda binaria (60 iteraciones) que encuentra el factor multiplicador exacto.
+- Resultado: "Necesitas +18% en Volumen Pax → 652k pax / MC I: 38.012 k€".
+- Botón **"Aplicar al Simulador"** que mueve los sliders reales a la solución encontrada.
+
+#### 9. Ajuste de Hiperparámetros (Modo Experto) — panel colapsable
+- Sliders HW: α (nivel 0,05–0,95), β (tendencia 0,05–0,50), γ (estacionalidad 0,05–0,95).
+- Sliders DH: α, β, φ (amortiguación 0,50–0,99). MAPE actualizado en vivo al mover sliders.
+- Botón **"Auto-calibrar HW"**: grid search 48 combinaciones (α×β×γ) → aplica la combinación con menor MAPE en backtest.
+
+#### 10. Nuevos métodos SAC Scripting
+- `getForecastTotal12m()` → TTV Bruto forecast anual ajustado por sliders (k€).
+- `getBestAlgorithm()` → `"hw" | "dh" | "ols" | "wma" | "ens"` — algoritmo con menor MAPE.
+- `getBestMAPE()` → MAPE% del mejor algoritmo en el backtest de 6 meses.
+- `getSeasonalIndex(monthIdx)` → índice estacional del mes 0–11.
+
+---
+
 ## [1.0.1] — Diciembre 2026
 
 ### Corregido
 
-- **Bug 1 (Crítico — Toast SAC):** `position:fixed` en `.toast` hacía que el mensaje apareciera en la esquina de la pantalla completa del navegador al estar el widget embebido en un iframe de SAC, en lugar de dentro del propio widget. Cambiado a `position:absolute` (el host ya tiene `position:relative`).
-- **Bug 2 (Importante — Badge de versión):** El badge `v1.0.0` estaba hardcodeado en el template HTML, desconectado de la constante `VERSION`. Ahora el constructor ejecuta `querySelector('.sap-version-badge').textContent = "v" + VERSION` para que cualquier bump de versión actualice el badge automáticamente.
-- **Bug 3 (Importante — Escenario B ignorado):** El Escenario B se guardaba correctamente pero la comparativa en el waterfall siempre mostraba "vs Escenario A". Ahora compara contra el último escenario guardado (B tiene prioridad sobre A) y el label indica correctamente cuál es la referencia.
-- **Bug 4 (Financiero — Waterfall negativo):** `yP()` usaba `Math.max(0, v)` que recortaba valores negativos de MC I, mostrando una barra de altura 0 en lugar del verdadero valor negativo. Reemplazado por una escala relativa `(v − minV) / rangeV` que cubre todo el rango incluyendo valores bajo cero, con línea de referencia roja discontinua en el eje cero cuando el margen es negativo.
+- **Bug 1 (Crítico — Toast SAC):** `position:fixed` en `.toast` hacía que el mensaje apareciera en la esquina de la pantalla completa del navegador al estar el widget embebido en un iframe de SAC. Cambiado a `position:absolute`.
+- **Bug 2 (Importante — Badge de versión):** Badge hardcodeado desconectado de `VERSION`. Corregido: constructor ejecuta `querySelector('.sap-version-badge').textContent = "v" + VERSION`.
+- **Bug 3 (Importante — Escenario B ignorado):** Comparativa siempre mostraba "vs Escenario A" aunque B estuviera guardado. Ahora B tiene prioridad sobre A.
+- **Bug 4 (Financiero — Waterfall negativo):** `yP()` recortaba valores negativos de MC I a 0. Reemplazado por escala relativa con línea roja discontinua en el eje cero.
 
 ---
 
@@ -22,161 +83,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ### Añadido
 
-#### Simulador comercial P×Q
-- **4 Unidades de Negocio** con sliders independientes: BU1 Vacacional & Red Oficinas, BU2 Viajes Corporativos, BU3 Tour Operadores, BU4 Banco de Camas (XML/B2B).
-- **Slider de Volumen**: pasajeros / room-nights en miles por BU (rango 10 k – 300 k).
-- **Slider de Tarifa Media (ASP)**: precio medio del paquete o reserva en € por BU.
-- **Slider de Mix Canal Digital**: % Web/App/XML vs Oficina Física; ajusta automáticamente el margen unitario ponderado.
-
-#### Parámetros globales de mercado
-- **Inflación Proveedores (COGS %)**: simula subidas de tarifas aéreas/hoteleras (rango −15% a +30%).
-- **Traspaso a Tarifa (Pass-Through %)**: porcentaje de la subida COGS que se repercute al cliente final.
-- **Comisión Variable Ventas**: tasa sobre TTV (rango 0% a 15%).
-
-#### KPIs ejecutivos en tiempo real
-- TTV Bruto Anual, Venta Neta con Take-Rate Bruto, MC I con % Neto/TTV, Pasajeros con tarifa media ponderada.
-
-#### Cascada Waterfall SVG
-- Diagrama de cascada nativo: TTV Bruto → Coste Proveedores → Venta Neta → Comisiones → MC I.
-
-#### Comparativa de escenarios
-- Slots A y B para guardar instantáneas del portfolio y comparar delta de MC I.
-
-#### Integración SAC
-- Evento `onChange`, evento `onSyncToSac`, métodos scripting, propiedades SAC Builder.
-
-#### Diseño SAP Fiori
-- Shell Bar con logo vectorial SAP, gradiente azul/teal VECI, badge de versión. Shadow DOM sin dependencias.
-
----
-
-## Roadmap
-
-### [2.0.0] — Q1 2027 (Planificado)
-
-#### Algoritmos de Forecast nativos JS (5 algoritmos)
-- **Holt-Winters Multiplicativo (Triple Suavizado Exponencial):** captura nivel + tendencia + estacionalidad (Semana Santa, Verano, Puente Diciembre). Algoritmo principal para turismo VECI.
-- **Regresión Lineal + Estacionalidad (OLS Estacional):** recta de tendencia estructural con índices estacionales históricos por mes.
-- **Tendencia Amortiguada (Damped Holt):** proyecta inercia reciente frenando progresivamente el crecimiento en meses lejanos para evitar previsiones irreales.
-- **Media Móvil Ponderada Estacional (WMA):** enfoque conservador; mayor peso a los últimos meses cerrados frente al año anterior.
-- **Ensemble (Consenso):** media ponderada automática de los algoritmos activos para reducir riesgo de error.
-
-#### Backtesting Automático y Comparativa de Precisión
-- Tabla comparativa por algoritmo: MAPE (%), RMSE (k€), Sesgo/Bias (%) y Forecast Total Anual (k€).
-- Insignia ★ Mejor Ajuste al algoritmo con menor MAPE + botón "Aplicar al Simulador".
-- Modo "Comparar todos": dibuja los 4 algoritmos simultáneamente con colores distintos sobre la curva.
-
-#### Curva de Forecast interactiva (Actual + Forecast)
-- Línea divisoria Actual | Forecast: histórico en línea continua, proyección en discontinua + bandas de confianza ±80% y ±95%.
-- **Zoom por arrastre (Brush):** lupa sobre cualquier tramo + presets rápidos (Histórico / Próx. 6m / Próx. 12m / Todo 24m) + Reset Zoom + botón ⤢ pantalla completa.
-
-#### Conexión Forecast ↔ Sliders comerciales
-- Override de negocio sobre el forecast estadístico: mover sliders ajusta la proyección encima del algoritmo.
-- Escenarios con nombre libre ("Forecast Holt-Winters", "Verano Agresivo", "Shock Aéreo") con sincronización a VECI_FIN_PNL.
-
-#### Descomposición Precio–Volumen–Mix (PVM Bridge SVG)
-- Mini-waterfall que descompone la variación de MC I frente al Escenario A en 4 efectos: Volumen (Δ Pax), Precio (Δ ASP), Mix de Canal y Proveedores (Δ COGS).
-
-#### Marcadores de Eventos y Campañas Turísticas (Calendar Overrides)
-- Interruptor Semana Santa móvil (marzo ↔ abril) para ver desplazamiento del pico de caja.
-- Pines de campaña sobre la curva SVG: "Campaña Anticipada +10% Feb", "Black Friday +8% Nov", "Conflicto Aéreo -12% Jul". Ajustan el forecast de ese mes sin romper la serie estadística.
-
-#### Limpieza de Atípicos Históricos (Outlier Smoothing)
-- Toggle "Suavizar atípicos históricos": detecta meses anómalos (punto rojo en la curva) y permite imputar valor esperado para que no contaminen los índices estacionales de Holt-Winters.
-
-#### Descomposición de la Serie Temporal
-- Pestaña/mini-gráfica: Índice Estacional (12 barras, ej. Jul 1,45x / Ago 1,55x / Nov 0,65x) + Tendencia Desestacionalizada (línea limpia para ver si el negocio crece estructuralmente).
-
-#### Buscador de Objetivo Inverso (Goal Seek Comercial)
-- El directivo introduce un MC I objetivo anual (ej. 38.000 k€), elige la palanca (Volumen / ASP / Mix Digital) y el widget calcula la solución exacta, mueve los sliders de las 4 BUs y muestra cuánto hay que crecer.
-
-#### Ajuste Fino de Hiperparámetros (Modo Experto colapsable)
-- Panel oculto por defecto para equipos de Controlling: ajuste en vivo de α (nivel), β (tendencia), γ (estacionalidad) en Holt-Winters o φ (amortiguación) en Damped Holt, con MAPE actualizado en tiempo real.
-- Botón "Auto-calibrar": búsqueda por rejilla (grid search) de la combinación de hiperparámetros con menor error.
-
----
-
-### [1.1.0] — Q1 2027 (Planificado — paralelo a v2.0.0)
-- Comparativa de escenarios ampliada: hasta 4 slots con nombre libre y tabla de deltas.
-- Tooltip hover en la cascada Waterfall.
-- Curvas estacionales por BU: distribución mensual del TTV para visualizar picos turísticos.
-
----
-
-[1.0.1]: https://github.com/enriquezmou-oss/veci-margin-simulator/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/enriquezmou-oss/veci-margin-simulator/releases/tag/v1.0.0
-
-
-Todas las versiones notables del **VECI Commercial Margin & P×Q Simulator** se documentan aquí.
-Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado: [Semantic Versioning](https://semver.org/lang/es/).
-
----
-
-## [1.0.0] — Diciembre 2026
-
-### Añadido
-
-#### Simulador comercial P×Q
-- **4 Unidades de Negocio** con sliders independientes: BU1 Vacacional & Red Oficinas, BU2 Viajes Corporativos, BU3 Tour Operadores, BU4 Banco de Camas (XML/B2B).
-- **Slider de Volumen**: pasajeros / room-nights en miles por BU (rango 10 k – 300 k).
-- **Slider de Tarifa Media (ASP)**: precio medio del paquete o reserva en € por BU.
-- **Slider de Mix Canal Digital**: % Web/App/XML vs Oficina Física; ajusta automáticamente el margen unitario ponderado (los canales digitales tienen mayor volumen pero menor comisión neta que la red de oficinas).
-
-#### Parámetros globales de mercado
-- **Inflación Proveedores (COGS %)**: simula subidas de tarifas aéreas/hoteleras (rango −15% a +30%).
-- **Traspaso a Tarifa (Pass-Through %)**: porcentaje de la subida COGS que se repercute al cliente final.
-- **Comisión Variable Ventas**: tasa sobre TTV (rango 0% a 15%).
-
-#### KPIs ejecutivos en tiempo real
-- **TTV Bruto Anual** en k€.
-- **Venta Neta (Comisión Bruta)** con Take-Rate Bruto porcentual.
-- **Margen de Contribución I (MC I)** con % Margen Neto / TTV.
-- **Pasajeros / Reservas Totales** con Tarifa Media Ponderada.
-
-#### Cascada Waterfall SVG
-- **Diagrama de cascada** renderizado en SVG nativo: TTV Bruto → Coste Proveedores → Venta Neta → Comisiones Comerciales → Margen MC I.
-- Escala dinámica adaptada al valor máximo del portfolio.
-- Etiquetas de valor en cada barra con color por concepto.
-- Grid de referencia horizontal con valores en M€.
-
-#### Comparativa de escenarios
-- **Slots A y B** para guardar instantáneas del portfolio y comparar delta de MC I en la cascada.
-- Botón de restauración al escenario Budget Base.
-
-#### Métricas por BU
-- TTV Bruto, Margen MC I y % Margen/TTV de cada BU en tarjeta resumen.
-
-#### Integración SAC
-- **Evento `onChange`**: se dispara al mover cualquier slider comercial.
-- **Evento `onSyncToSac`**: writeback de volumen y ASP al modelo `VECI_FIN_PNL`.
-- **Métodos scripting**: `getBuVolume()`, `getBuAsp()`, `getBuMc1()`, `getTotalMc1()`.
-- **Propiedades SAC Builder**: `cogsInflation`, `passThrough`, `commRate`.
-
-#### Diseño
-- Estética ejecutiva SAP con paleta azul marino/teal VECI.
-- Logo SAP vectorial en la barra de cabecera.
-- Shadow DOM — sin dependencias externas.
-- Responsive a dos columnas (≥850px) / una columna (móvil).
+- 4 Unidades de Negocio con sliders: Vacacional, Empresas, Tour Operadores, Banco de Camas.
+- Parámetros globales: inflación proveedores, pass-through, comisión variable.
+- KPIs ejecutivos: TTV Bruto, Venta Neta, MC I, Pasajeros con tarifa ponderada.
+- Cascada Waterfall SVG: TTV Bruto → Proveedores → Venta Neta → Comisiones → MC I.
+- Comparativa de escenarios A y B con delta de MC I.
+- Integración SAC: eventos `onChange` y `onSyncToSac`, métodos scripting, propiedades SAC Builder.
+- SAP Fiori Shell Bar con logo vectorial, gradiente azul/teal VECI, badge de versión. Shadow DOM sin dependencias.
 
 ---
 
 ## Roadmap
 
 ### [1.1.0] — Q1 2027 (Planificado)
-- **Comparativa de escenarios ampliada**: hasta 4 slots con nombre libre y tabla de deltas.
-- **Tooltip en la cascada Waterfall**: valor exacto y % al pasar el ratón sobre cada barra.
-- **Curvas estacionales por BU**: distribución mensual del TTV para visualizar picos turísticos.
-
-### [1.2.0] — Q2 2027 (Planificado)
-- **Sensibilidad precio-demanda**: curva de elasticidad ASP vs Pax por BU con punto óptimo de MC I.
-- **Mix de producto por BU**: desglose entre paquetes propios, vuelo + hotel suelto y solo alojamiento.
-- **Writeback directo a `VECI_FIN_PNL`** vía Planning API de SAC.
-
-### [2.0.0] — H2 2027 (Futuro)
-- Integración con **veci-headcount-simulator** (plantilla & estacionalidad) para P&L completo.
-- Benchmark sectorial de márgenes turísticos (IATA, UNWTO).
-- Sugerencias de mix de canal óptimo mediante SAP AI Core.
+- Comparativa de escenarios ampliada: hasta 4 slots con nombre libre y tabla de deltas.
+- Tooltip hover en la cascada Waterfall.
+- Curvas estacionales por BU: distribución mensual del TTV para visualizar picos turísticos.
 
 ---
 
+[2.0.0]: https://github.com/enriquezmou-oss/veci-margin-simulator/compare/v1.0.1...v2.0.0
+[1.0.1]: https://github.com/enriquezmou-oss/veci-margin-simulator/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/enriquezmou-oss/veci-margin-simulator/releases/tag/v1.0.0
