@@ -1,0 +1,34 @@
+{
+  "id": "com.veci.margin.simulator",
+  "version": "1.0.0",
+  "name": "VECI Commercial Margin & PxQ Simulator",
+  "description": "Simulador comercial PxQ, mix digital vs oficina y cascada Waterfall de Margen Neto conectado a VECI_FIN_PNL.",
+  "newInstancePrefix": "MarginSimulator",
+  "vendor": "Jose Enriquez SixSevenGroup",
+  "eula": "",
+  "license": "MIT",
+  "webcomponents": [
+    {
+      "kind": "main",
+      "tag": "com-veci-margin-simulator",
+      "url": "https://enriquezmou-oss.github.io/veci-margin-simulator/veci-margin-simulator.js",
+      "integrity": "",
+      "ignoreIntegrity": true
+    }
+  ],
+  "properties": {
+    "cogsInflation": { "type": "number", "default": 0 },
+    "passThrough":   { "type": "number", "default": 0.5 },
+    "commRate":      { "type": "number", "default": 0.035 }
+  },
+  "methods": {
+    "getBuVolume": { "returnType": "number", "parameters": [{ "name": "buId", "type": "string" }] },
+    "getBuAsp":    { "returnType": "number", "parameters": [{ "name": "buId", "type": "string" }] },
+    "getBuMc1":    { "returnType": "number", "parameters": [{ "name": "buId", "type": "string" }] },
+    "getTotalMc1": { "returnType": "number" }
+  },
+  "events": {
+    "onChange":    { "description": "Se dispara al mover cualquier slider comercial" },
+    "onSyncToSac": { "description": "Se dispara al pulsar Sincronizar VECI_FIN_PNL" }
+  }
+}
