@@ -461,7 +461,8 @@
       this._dhParams = { alpha:0.5, beta:0.2, phi:0.85 };
       this._activeAlgos = { hw:true, dh:false, ols:false, wma:false, ens:false };
       this._smoothOutliers = false;
-      this._easterInMarch = false;
+      this._easterState = 0;        // 0=off  1=Abril  2=Marzo
+      this._fcstTimer = null;
       this._calendarOverrides = {};
       this._campaignSlots = [];
       this._zoomRange = [0, 35];
@@ -532,15 +533,15 @@
         self._renderForecast();
       });
 
-      // Easter toggle
+      // Easter toggle — cycles: Off → Abril → Marzo → Off
       $("easterToggle").addEventListener("click", function(){
-        self._easterInMarch = !self._easterInMarch;
-        $("easterToggle").textContent = "Semana Santa: " + (self._easterInMarch ? "Marzo" : "Abril");
-        $("easterToggle").classList.toggle("active", self._easterInMarch);
-        // Update calendarOverrides for Easter
+        self._easterState = (self._easterState + 1) % 3;
         delete self._calendarOverrides[2]; delete self._calendarOverrides[3];
-        if (self._easterInMarch) { self._calendarOverrides[2]=1.08; self._calendarOverrides[3]=0.92; }
-        else { self._calendarOverrides[3]=1.08; self._calendarOverrides[2]=0.92; }
+        if (self._easterState === 1) { self._calendarOverrides[3]=1.08; self._calendarOverrides[2]=0.92; }
+        if (self._easterState === 2) { self._calendarOverrides[2]=1.08; self._calendarOverrides[3]=0.92; }
+        var eLabels = ["Sem.Santa: Off", "Sem.Santa: Abril", "Sem.Santa: Marzo"];
+        $("easterToggle").textContent = eLabels[self._easterState];
+        $("easterToggle").classList.toggle("active", self._easterState > 0);
         self._renderForecast();
       });
 
@@ -636,7 +637,6 @@
         sl.addEventListener("change", function(){ self._dispatch("onChange"); });
       });
       this._recalculate();
-      this._renderForecast();
     }
 
     _calcTotals() {
@@ -684,7 +684,13 @@
       }
       this._renderWaterfall(t);
       this._renderPvmBridge(t);
-      this._renderForecast();
+      this._debouncedForecast();
+    }
+
+    _debouncedForecast() {
+      var self = this;
+      clearTimeout(self._fcstTimer);
+      self._fcstTimer = setTimeout(function(){ self._renderForecast(); }, 150);
     }
 
     _renderWaterfall(t) {
@@ -1135,14 +1141,17 @@
       for (var iter=0; iter<60; iter++){
         var mid=(lo+hi)/2, val=evalFactor(mid);
         if (Math.abs(val-target) < 10) { result=mid; break; }
-        if (val < target) lo=mid; else hi=mid;
+        // For digital: higher f → more digital → lower MC I (inverse relationship)
+        if (lever === "dig") { if (val < target) hi=mid; else lo=mid; }
+        else { if (val < target) lo=mid; else hi=mid; }
       }
       this._bus = JSON.parse(JSON.stringify(origBus));
 
       var resultEl = this._shadowRoot.getElementById("goalResult");
       var applyBtn = this._shadowRoot.getElementById("btnGoalApply");
       if (result === null) {
-        resultEl.textContent = "No se encontró solución en el rango [0.5×, 2.0×]. Ajusta el objetivo.";
+        var rangeMsg = lever === "dig" ? "para ningún nivel de digitalización" : "en el rango [0,5×–2,0×]";
+        resultEl.textContent = "No se encontró solución " + rangeMsg + ". Ajusta el objetivo.";
         resultEl.classList.add("show");
         applyBtn.style.display = "none";
         this._lastGoalSolution = null;
