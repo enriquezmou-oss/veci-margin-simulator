@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "1.0.0";
+  var VERSION = "1.0.1";
 
   function fmt(n, d) {
     return n.toLocaleString("es-ES", {
@@ -74,7 +74,8 @@
       .m-lbl { font-size:9.5px; color:#5b6b7c; text-transform:uppercase; }
       .m-val { font-size:12px; font-weight:700; color:#0a2e5c; }
 
-      .toast { position:fixed; bottom:16px; right:16px; background:#0a2e5c; color:#fff; padding:9px 15px; border-radius:6px; font-size:12px; opacity:0; transition:opacity 0.25s; pointer-events:none; }
+      /* position:absolute (not fixed) so toast stays inside the widget in SAC iframes */
+      .toast { position:absolute; bottom:16px; right:16px; background:#0a2e5c; color:#fff; padding:9px 15px; border-radius:6px; font-size:12px; opacity:0; transition:opacity 0.25s; pointer-events:none; z-index:999; }
       .toast.show { opacity:1; }
     </style>
 
@@ -97,8 +98,6 @@
       <div class="sap-subbar">
         <span class="sap-subbar-title">Elasticidad Volumen &middot; Tarifa Media &middot; Mix Digital &middot; Proveedores &mdash; Viajes El Corte Ingl&#233;s</span>
         <span class="sap-version-badge">v1.0.0</span>
-      </div>
-    </div>
 
     <div class="header-bar">
       <div class="header-left">
@@ -175,7 +174,8 @@
       this._scenarios = [null, null];
       this._lastChangedBu = "BU1";
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
-      /* version badge is static in template */
+      /* drive version badge from VERSION constant — update only VERSION to bump everywhere */
+      this._shadowRoot.querySelector(".sap-version-badge").textContent = "v" + VERSION;
       this._bindEvents();
       this._render();
     }
@@ -285,9 +285,11 @@
       this._shadowRoot.getElementById("kpiPax").textContent = fmt(t.totPax, 0) + " k";
       this._shadowRoot.getElementById("kpiAspAvg").textContent = "Tarifa Media Ponderada: " + (t.totPax > 0 ? fmt(t.totTtv / t.totPax, 0) : "0") + " €";
 
-      if (this._scenarios[0]) {
-        var dMc = t.totMc1 - this._scenarios[0].totMc1;
-        this._shadowRoot.getElementById("wfCompareLabel").textContent = "vs Escenario A: " + (dMc >= 0 ? "+" : "") + fmt(dMc, 0) + " k€ en MC I";
+      if (this._scenarios[0] || this._scenarios[1]) {
+        var ref = this._scenarios[1] || this._scenarios[0];
+        var refLabel = this._scenarios[1] ? "Escenario B" : "Escenario A";
+        var dMc = t.totMc1 - ref.totMc1;
+        this._shadowRoot.getElementById("wfCompareLabel").textContent = "vs " + refLabel + ": " + (dMc >= 0 ? "+" : "") + fmt(dMc, 0) + " k€ en MC I";
       }
       this._renderWaterfall(t);
     }
@@ -296,8 +298,12 @@
       var svg = this._shadowRoot.getElementById("waterfallChart");
       var W = 700, H = 205, padL = 60, padR = 20, padT = 20, padB = 34;
       var cW = W - padL - padR, cH = H - padT - padB;
+      var minV = Math.min(0, t.totMc1, t.totNetSales);
       var maxV = Math.max(t.totTtv, 1000) * 1.12;
-      function yP(v) { return padT + cH - (Math.max(0, v) / maxV) * cH; }
+      var rangeV = maxV - minV;
+      function yP(v) { return padT + cH - ((v - minV) / rangeV) * cH; }
+      /* zero line for negative-value reference */
+      var yZero = yP(0);
 
       var steps = [
         { label:"TTV Bruto",        start:0,             end:t.totTtv,      val:t.totTtv,      color:"#14488a" },
@@ -308,15 +314,22 @@
       ];
 
       var colW = cW / steps.length, barW = colW * 0.52, out = [];
+      /* grid lines — always include zero line */
       for (var g = 0; g <= 4; g++) {
-        var gv = (maxV / 4) * g, gy = yP(gv);
+        var gv = minV + (rangeV / 4) * g, gy = yP(gv);
         out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="#e9eef3" stroke-dasharray="3,3"/>');
         out.push('<text x="'+(padL-6)+'" y="'+(gy+3)+'" text-anchor="end" font-size="9" fill="#8899aa">'+fmt(gv/1000,0)+'M</text>');
+      }
+      /* explicit zero line when range spans negative */
+      if (minV < 0) {
+        out.push('<line x1="'+padL+'" y1="'+yZero+'" x2="'+(W-padR)+'" y2="'+yZero+'" stroke="#bb0000" stroke-width="1" stroke-dasharray="4,2"/>');
       }
 
       steps.forEach(function(st, i){
         var x = padL + i * colW + (colW - barW) / 2;
-        var yTop = yP(st.end), yBot = yP(st.start), h = Math.max(2, yBot - yTop);
+        var yTop = yP(Math.max(st.start, st.end));
+        var yBot = yP(Math.min(st.start, st.end));
+        var h = Math.max(2, yBot - yTop);
         out.push('<rect x="'+x+'" y="'+yTop+'" width="'+barW+'" height="'+h+'" rx="4" fill="'+st.color+'"/>');
         out.push('<text x="'+(x+barW/2)+'" y="'+(yTop-5)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+st.color+'">'+fmt(st.val,0)+'</text>');
         out.push('<text x="'+(x+barW/2)+'" y="'+(H-12)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#3b4a5c">'+st.label+'</text>');

@@ -1,6 +1,6 @@
 {
   "id": "com.veci.margin.simulator",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "VECI Commercial Margin & PxQ Simulator",
   "description": "Simulador comercial PxQ, mix digital vs oficina y cascada Waterfall de Margen Neto conectado a VECI_FIN_PNL.",
   "newInstancePrefix": "MarginSimulator",
