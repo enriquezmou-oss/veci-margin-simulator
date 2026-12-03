@@ -7,7 +7,44 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
-## [3.0.0] — Diciembre 2026
+## [3.1.0] — Diciembre 2026
+
+### Añadido
+
+#### 1. Corrección Logo SAP
+- Logo redibujado usando `<text>SAP</text>` vectorial — ya no muestra "SPA" al renderizarse.
+
+#### 2. Objetivos Comerciales con semáforo
+- Nueva sección con tarjetas de objetivo: nombre libre, métrica (MC I / TTV / Pax), valor objetivo.
+- Semáforo automático: verde ≥ 90% cumplimiento, ámbar 70-90%, rojo < 70%.
+- Botón `+ Nuevo objetivo` con formulario inline; botón `×` para eliminar cada objetivo.
+
+#### 3. Edición de Escenarios (actualizar y renombrar)
+- Botón **⬆** en cada chip de escenario: sobreescribe el snapshot con el estado actual sin cambiar el nombre.
+- Botón **✏** en cada chip: abre formulario inline para renombrar sin tocar los datos guardados.
+
+#### 4. KPIs con comparativa por escenario
+- Selector "Comparar KPIs con:" encima del strip de KPIs.
+- Cada tarjeta KPI muestra delta absoluto y porcentual vs el escenario seleccionado (verde si positivo, rojo si negativo).
+
+#### 5. Navegación temporal dinámica en Forecast
+- Los presets de zoom (Todo 36m / Hist. 24m / …) reemplazados por dos desplegables Desde/Hasta.
+- Opciones pobladas dinámicamente desde `ALL_LABELS` (36 etiquetas reales: Ene24–Dic26).
+
+#### 6. Guía de usuario (Help overlay)
+- Botón `?` en el Shell Bar abre modal de pantalla completa con documentación de cada sección del widget en español.
+- Cierre con botón `× Cerrar` o clic fuera del panel.
+
+#### 7. Gráfico Forecast mejorado
+- Líneas históricas y de forecast ahora usan curvas Bézier cúbicas suaves (Catmull-Rom via `mkBezier`).
+- Área de relleno con gradiente lineal bajo la curva del mejor algoritmo.
+- Glow (halo) sobre la línea del mejor ajuste.
+- Resto de algoritmos activos mostrados en línea discontinua simultáneamente.
+
+#### 8. Corrección getBuIds / getScenarioNames
+- Ambos métodos devuelven ahora `JSON.stringify(array)` como documentaba el README (bug: devolvían array crudo).
+
+
 
 ### ID/Tag completamente nuevos (rompe caché SAC)
 

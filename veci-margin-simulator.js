@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.0.0";
+  var VERSION = "3.1.0";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -18,11 +18,9 @@
       .replace(/"/g, "&quot;");
   }
 
-  var SAP_LOGO_SVG = '<svg width="64" height="32" viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SAP">'
+  var SAP_LOGO_SVG = '<svg width="64" height="32" viewBox="0 0 64 32" xmlns="http://www.w3.org/2000/svg">'
     + '<rect width="64" height="32" rx="5" fill="#005BD3"/>'
-    + '<path d="M10.4 21.6c1.1.6 2.4.9 3.5.9 1.2 0 1.9-.4 1.9-1.1 0-.6-.4-1-1.7-1.5l-1-.4c-1.9-.7-2.9-1.8-2.9-3.4 0-2 1.6-3.3 4.1-3.3 1.2 0 2.4.3 3.3.7l-.7 2c-.9-.4-1.8-.6-2.6-.6-1 0-1.6.4-1.6 1 0 .6.5.9 1.6 1.3l1 .4c2 .7 3 1.8 3 3.5 0 2.1-1.6 3.5-4.4 3.5-1.4 0-2.8-.3-3.9-.9l1.4-2.1z" fill="white"/>'
-    + '<path d="M21 13h4.5c3 0 4.7 1.4 4.7 3.9 0 2.6-1.8 4-4.9 4H23.5v3.7H21V13zm2.5 5.9h1.7c1.5 0 2.3-.6 2.3-1.9 0-1.2-.8-1.8-2.2-1.8h-1.8v3.7z" fill="white"/>'
-    + '<path d="M35.5 13h2.8l4.3 11.6h-2.7l-.9-2.6H35l-.9 2.6h-2.6L35.5 13zm1.3 3.1l-1.2 3.6h2.5l-1.3-3.6z" fill="white"/>'
+    + '<text x="32" y="22" text-anchor="middle" fill="white" font-size="16" font-weight="700" font-family="Arial,Helvetica,sans-serif" letter-spacing="1">SAP</text>'
     + '</svg>';
 
   var HIST_TTV = [17043,17210,22915,24892,19876,26143,32847,36012,25934,21687,16234,25403,
@@ -152,6 +150,20 @@
   var MONTH_NAMES = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
   var EXTRA_COLORS = ["#7b1fa2","#d98200","#107e3e","#c62828","#00695c","#283593"];
 
+  var ALL_LABELS = HIST_LABELS.concat(FCST_LABELS);
+
+  function mkBezier(pts) {
+    if (pts.length < 2) return "";
+    var d = "M " + pts[0][0].toFixed(1) + "," + pts[0][1].toFixed(1);
+    for (var i = 1; i < pts.length; i++) {
+      var p0 = pts[Math.max(0,i-2)], p1 = pts[i-1], p2 = pts[i], p3 = pts[Math.min(pts.length-1,i+1)];
+      var cp1x = p1[0]+(p2[0]-p0[0])/6, cp1y = p1[1]+(p2[1]-p0[1])/6;
+      var cp2x = p2[0]-(p3[0]-p1[0])/6, cp2y = p2[1]-(p3[1]-p1[1])/6;
+      d += " C "+cp1x.toFixed(1)+","+cp1y.toFixed(1)+" "+cp2x.toFixed(1)+","+cp2y.toFixed(1)+" "+p2[0].toFixed(1)+","+p2[1].toFixed(1);
+    }
+    return d;
+  }
+
   var template = document.createElement("template");
   template.innerHTML = `
     <style>
@@ -254,6 +266,38 @@
       .btn-auto { background:#005BD3; color:#fff; border:none; border-radius:5px; padding:5px 12px; font-size:11px; font-weight:600; cursor:pointer; }
       .toast { position:absolute; bottom:16px; right:16px; background:#0a2e5c; color:#fff; padding:9px 15px; border-radius:6px; font-size:12px; opacity:0; transition:opacity 0.25s; pointer-events:none; z-index:999; }
       .toast.show { opacity:1; }
+      .btn-help { background:rgba(255,255,255,0.14); color:#fff; border:1px solid rgba(255,255,255,0.28); border-radius:50%; width:28px; height:28px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; cursor:pointer; padding:0; }
+      .btn-help:hover { background:rgba(255,255,255,0.3); }
+      .help-overlay { display:none; position:fixed; inset:0; background:rgba(10,46,92,0.72); z-index:9999; overflow-y:auto; padding:30px 20px; }
+      .help-overlay.open { display:block; }
+      .help-panel { background:#fff; border-radius:12px; max-width:720px; margin:0 auto; padding:24px 28px; }
+      .help-panel h2 { font-size:16px; color:#0a2e5c; margin:0 0 16px; border-bottom:2px solid #0070f2; padding-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
+      .help-section { margin-bottom:16px; }
+      .help-section h3 { font-size:12.5px; color:#005BD3; font-weight:700; margin:0 0 6px; }
+      .help-section p, .help-section li { font-size:11.5px; color:#3b4a5c; margin:0 0 4px; line-height:1.6; }
+      .help-section ul { padding-left:18px; margin:4px 0; }
+      .kpi-compare-bar { display:flex; align-items:center; gap:8px; padding:5px 14px; background:#f0f4f8; border-radius:6px; margin-bottom:8px; font-size:11px; font-weight:600; color:#3b4a5c; border:1px solid #d9e0e8; }
+      .kpi-delta { font-size:10.5px; margin-top:3px; font-weight:700; }
+      .kpi-delta.pos { color:#107e3e; }
+      .kpi-delta.neg { color:#bb0000; }
+      .date-nav-bar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:8px; padding:5px 0; font-size:11.5px; }
+      .date-nav-bar label { font-weight:600; color:#3b4a5c; display:flex; align-items:center; gap:5px; }
+      .date-nav-bar select { padding:3px 8px; border:1px solid #b0bec5; border-radius:4px; font-size:11.5px; background:#fff; }
+      .scen-rename-form { display:none; background:#fffde7; border:1px solid #ffe082; border-radius:6px; padding:7px 10px; margin-top:6px; gap:8px; align-items:center; flex-wrap:wrap; font-size:11.5px; }
+      .scen-rename-form.open { display:flex; }
+      .obj-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:4px; }
+      @media (max-width:700px) { .obj-grid { grid-template-columns:repeat(2,1fr); } }
+      .obj-card { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:11px 13px; }
+      .obj-name { font-size:10.5px; color:#5b6b7c; font-weight:600; text-transform:uppercase; margin-bottom:4px; display:flex; align-items:center; gap:5px; }
+      .obj-current { font-size:16px; font-weight:700; color:#0a2e5c; }
+      .obj-target { font-size:11px; color:#5b6b7c; margin-top:2px; }
+      .obj-semaphore { display:inline-block; width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+      .obj-semaphore.green { background:#107e3e; }
+      .obj-semaphore.amber { background:#d98200; }
+      .obj-semaphore.red   { background:#bb0000; }
+      .obj-controls { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-top:8px; }
+      .obj-controls label { font-size:11px; font-weight:600; color:#3b4a5c; display:flex; flex-direction:column; gap:3px; }
+      .obj-controls input, .obj-controls select { padding:4px 7px; border:1px solid #b0bec5; border-radius:4px; font-size:11.5px; }
     </style>
 
     <div class="sap-shell">
@@ -266,6 +310,7 @@
           </div>
         </div>
         <div class="sap-shell-right">
+          <button class="btn-help" id="btnHelp" title="Ayuda — c&oacute;mo usar este widget">?</button>
           <button class="btn btn-reset" id="btnReset">Restaurar Base</button>
           <button class="btn btn-sync" id="btnSync">Sincronizar VECI_FIN_PNL</button>
         </div>
@@ -284,6 +329,20 @@
 
     <div class="card-box">
       <div class="section-header">
+        <span>&#127919; Objetivos Comerciales</span>
+        <button class="btn btn-ghost" id="btnToggleObjForm">+ Nuevo objetivo</button>
+      </div>
+      <div class="obj-grid" id="objGrid"></div>
+      <div class="inline-form" id="objForm">
+        <label>Nombre: <input type="text" id="objName" style="width:160px;" placeholder="ej. MC I Presupuesto"/></label>
+        <label>M&eacute;trica: <select id="objMetric"><option value="mc1">MC I (k&euro;)</option><option value="ttv">TTV (k&euro;)</option><option value="pax">Pax (k)</option></select></label>
+        <label>Objetivo: <input type="number" id="objValue" value="30000" min="0" step="100" style="width:100px;"/></label>
+        <button class="btn btn-add" id="btnAddObj">A&ntilde;adir</button>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div class="section-header">
         <span>&#128203; Gestor de Escenarios</span>
       </div>
       <div class="scen-controls">
@@ -291,14 +350,24 @@
         <button class="btn btn-add" id="btnSaveScenario">+ Guardar</button>
       </div>
       <div class="scen-chips" id="scenChips"></div>
+      <div class="scen-rename-form" id="scenRenForm">
+        <span style="font-weight:700;color:#3b4a5c;">Renombrar:</span>
+        <input type="text" id="scenRenInput" style="width:200px;" placeholder="Nuevo nombre"/>
+        <button class="btn btn-add" id="btnRenConfirm">&#10003; Guardar</button>
+        <button class="btn btn-ghost" id="btnRenCancel">Cancelar</button>
+      </div>
       <div id="scenCompareTable"></div>
     </div>
 
+    <div class="kpi-compare-bar">
+      <span>Comparar KPIs con:</span>
+      <select id="kpiCmpSelect"><option value="">— ninguno —</option></select>
+    </div>
     <div class="kpi-strip">
-      <div class="kpi-card"><div class="kpi-label">TTV Bruto</div><div class="kpi-value" id="kpiTtv">0 k&euro;</div><div class="kpi-sub" id="kpiTtvDelta"></div></div>
-      <div class="kpi-card teal"><div class="kpi-label">Venta Neta</div><div class="kpi-value" id="kpiNetSales">0 k&euro;</div><div class="kpi-sub" id="kpiTakeRate"></div></div>
-      <div class="kpi-card emerald"><div class="kpi-label">MC I</div><div class="kpi-value" id="kpiMc1">0 k&euro;</div><div class="kpi-sub" id="kpiMc1Pct"></div></div>
-      <div class="kpi-card gold"><div class="kpi-label">Pasajeros</div><div class="kpi-value" id="kpiPax">0 k</div><div class="kpi-sub" id="kpiAspAvg"></div></div>
+      <div class="kpi-card"><div class="kpi-label">TTV Bruto</div><div class="kpi-value" id="kpiTtv">0 k&euro;</div><div class="kpi-sub" id="kpiTtvDelta"></div><div class="kpi-delta" id="kpiTtvCmp"></div></div>
+      <div class="kpi-card teal"><div class="kpi-label">Venta Neta</div><div class="kpi-value" id="kpiNetSales">0 k&euro;</div><div class="kpi-sub" id="kpiTakeRate"></div><div class="kpi-delta" id="kpiNetCmp"></div></div>
+      <div class="kpi-card emerald"><div class="kpi-label">MC I</div><div class="kpi-value" id="kpiMc1">0 k&euro;</div><div class="kpi-sub" id="kpiMc1Pct"></div><div class="kpi-delta" id="kpiMc1Cmp"></div></div>
+      <div class="kpi-card gold"><div class="kpi-label">Pasajeros</div><div class="kpi-value" id="kpiPax">0 k</div><div class="kpi-sub" id="kpiAspAvg"></div><div class="kpi-delta" id="kpiPaxCmp"></div></div>
     </div>
 
     <div class="card-box">
@@ -362,11 +431,11 @@
         <div class="algo-chip" data-algo="wma" style="border-color:#107e3e;color:#107e3e;"><span class="algo-dot" style="background:#107e3e;"></span>WMA Estacional</div>
         <div class="algo-chip" data-algo="ens" style="border-color:#7b1fa2;color:#7b1fa2;"><span class="algo-dot" style="background:#7b1fa2;"></span>Ensemble</div>
       </div>
-      <div class="zoom-row">
-        <button class="btn-zoom active" id="fcstZoomAll">Todo 36m</button>
-        <button class="btn-zoom" id="fcstZoomHist">Hist&oacute;rico 24m</button>
-        <button class="btn-zoom" id="fcstZoom6">Pr&oacute;x. 6m</button>
-        <button class="btn-zoom" id="fcstZoom12">Forecast 12m</button>
+      <div class="date-nav-bar">
+        <span style="font-weight:700;color:#0a2e5c;">Periodo:</span>
+        <label>Desde: <select id="dateFrom"></select></label>
+        <label>Hasta: <select id="dateTo"></select></label>
+        <button class="btn btn-ghost" id="btnDateReset" style="font-size:11px;padding:4px 9px;">Todo (36m)</button>
       </div>
       <svg id="fcstChart" viewBox="0 0 700 260" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div style="margin-top:12px;">
@@ -407,6 +476,22 @@
       </div>
     </div>
 
+    <div class="help-overlay" id="helpOverlay">
+      <div class="help-panel">
+        <h2>Gu&iacute;a de uso &mdash; Simulador Comercial P&times;Q &amp; Margen <button class="btn btn-ghost" id="btnHelpClose" style="font-size:12px;padding:4px 12px;">&times; Cerrar</button></h2>
+        <div class="help-section"><h3>&#127919; Objetivos Comerciales</h3><p>Define KPIs objetivo con nombre y valor. El sem&aacute;foro indica el cumplimiento: verde ≥ 90%, &aacute;mbar 70-90%, rojo &lt; 70%. Pulsa <strong>+ Nuevo objetivo</strong> para a&ntilde;adir m&eacute;tricas personalizadas (MC I, TTV, Pax).</p></div>
+        <div class="help-section"><h3>&#128203; Escenarios</h3><ul><li><strong>+ Guardar:</strong> captura el estado actual con un nombre libre.</li><li><strong>&#8635; Cargar:</strong> restaura los sliders y par&aacute;metros de ese snapshot.</li><li><strong>&#8679; Actualizar:</strong> sobreescribe el snapshot con el estado actual (si lo has modificado).</li><li><strong>&#9998; Renombrar:</strong> cambia el nombre sin tocar los datos guardados.</li><li><strong>&times;:</strong> elimina el escenario (el primero, Budget Base, es permanente).</li></ul><p>La tabla de comparativa muestra TTV, Venta Neta, MC I, % Margen, Pax y &Delta;MC I de cada escenario.</p></div>
+        <div class="help-section"><h3>&#128200; KPIs y comparativa</h3><p>Selecciona un escenario en <strong>Comparar KPIs con:</strong> para ver en cada tarjeta KPI la diferencia absoluta y porcentual respecto a ese escenario de referencia.</p></div>
+        <div class="help-section"><h3>&#128256; Par&aacute;metros Globales</h3><ul><li><strong>Inflaci&oacute;n COGS:</strong> sube el coste de proveedores (impacta en Venta Neta y MC I).</li><li><strong>Pass-Through:</strong> fracción de la subida de COGS que se traslada a tarifa.</li><li><strong>Comisi&oacute;n Variable:</strong> porcentaje sobre TTV que va a comisiones de agencia.</li></ul></div>
+        <div class="help-section"><h3>&#127970; Unidades de Negocio</h3><p>Cada BU tiene sliders de <strong>Pax</strong> (volumen en miles) y <strong>ASP</strong> (tarifa media en €). El mix de canales se auto-normaliza al 100%. Activa o desactiva BUs con el checkbox. A&ntilde;ade nuevas BUs con el bot&oacute;n <strong>+ Nueva BU</strong>.</p></div>
+        <div class="help-section"><h3>&#128256; Canales</h3><p>Edita el <strong>Take-Rate</strong> de cada canal (% que retiene VECI del TTV). El Take-Rate efectivo de cada BU es el promedio ponderado por su mix. A&ntilde;ade canales personalizados con <strong>+ Nuevo Canal</strong>.</p></div>
+        <div class="help-section"><h3>&#128204; Waterfall TTV &rarr; MC I</h3><p>Descompone el TTV en 5 pasos: TTV Bruto &rarr; Proveedores &rarr; Venta Neta &rarr; Comisiones &rarr; MC I. Permite ver r&aacute;pidamente d&oacute;nde se consume el margen.</p></div>
+        <div class="help-section"><h3>&#128200; Forecast &amp; Planning</h3><ul><li>Selecciona el <strong>periodo</strong> con los desplegables Desde/Hasta (36 puntos de datos: 24m hist&oacute;ricos + 12m forecast).</li><li>Activa m&uacute;ltiples <strong>algoritmos</strong> para ver sus proyecciones superpuestas. El mejor ajuste (menor MAPE) se muestra en l&iacute;nea continua.</li><li><strong>Suavizar At&iacute;picos:</strong> reemplaza valores at&iacute;picos por interpolaci&oacute;n.</li><li><strong>Sem. Santa M&oacute;vil:</strong> aplica un factor estacional de ±8% en marzo o abril.</li><li><strong>Backtesting:</strong> eval&uacute;a cada algoritmo contra los &uacute;ltimos 6 meses reales. Pulsa <strong>Aplicar</strong> en el mejor.</li><li><strong>Modo Experto:</strong> ajusta manualmente α/β/γ/φ de Holt-Winters y Damped Holt, o usa <strong>Auto-calibrar</strong> (48 combinaciones).</li></ul></div>
+        <div class="help-section"><h3>&#128269; Goal Seek</h3><p>Calcula qu&eacute; % de ajuste en Volumen Pax o Tarifa ASP se necesita para alcanzar un MC I objetivo. Pulsa <strong>Aplicar al Simulador</strong> para trasladar la soluci&oacute;n a los sliders.</p></div>
+        <div class="help-section"><h3>&#127861; PVM Bridge</h3><p>Descompone la variaci&oacute;n de MC I frente al escenario de referencia en 5 efectos: Volumen, Precio, Mix Canal, Nuevas BUs y COGS/Comisiones. La suma de los 5 efectos es igual al &Delta;MC I exacto.</p></div>
+      </div>
+    </div>
+
     <div class="toast" id="toastMsg"></div>
   `;
 
@@ -431,11 +516,17 @@
       this._fcstTimer = null;
       this._calendarOverrides = {};
       this._campaignSlots = [];
-      this._zoomRange = [0, 35];
+      this._zoomRange = [0, 35]; // kept for backward compat; use _dateFrom/_dateTo instead
       this._bestAlgo = "hw";
       this._lastGoalSolution = null;
+      this._objectives = [];
+      this._compareScenId = "";
+      this._renameTargetId = null;
+      this._dateFrom = 0;
+      this._dateTo = ALL_LABELS.length - 1;
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
       this._shadowRoot.getElementById("vBadge").textContent = "v" + VERSION;
+      this._initDateSelectors();
       this._saveScenario("Budget Base", true);
       this._bindEvents();
       this._renderAll();
@@ -464,6 +555,18 @@
         self._renderAll(); self._showToast("Restaurado a Budget Base"); self._dispatch("onChange");
       });
       $("btnSync").addEventListener("click", function(){ self._showToast("Sincronizando con VECI_FIN_PNL..."); self._dispatch("onSyncToSac"); });
+      $("btnHelp").addEventListener("click", function(){ $("helpOverlay").classList.add("open"); });
+      $("btnHelpClose").addEventListener("click", function(){ $("helpOverlay").classList.remove("open"); });
+      $("helpOverlay").addEventListener("click", function(e){ if(e.target===$("helpOverlay")) $("helpOverlay").classList.remove("open"); });
+      $("btnToggleObjForm").addEventListener("click", function(){ $("objForm").classList.toggle("open"); });
+      $("btnAddObj").addEventListener("click", function(){
+        var name=$("objName").value.trim(), metric=$("objMetric").value, value=Number($("objValue").value)||0;
+        if(!name){ self._showToast("Introduce un nombre para el objetivo"); return; }
+        self._objectives.push({id:"OBJ_"+Date.now(),name:name,metric:metric,target:value});
+        $("objName").value=""; $("objForm").classList.remove("open");
+        self._renderObjectives(self._calcTotals()); self._showToast("Objetivo '"+name+"' añadido");
+      });
+      $("kpiCmpSelect").addEventListener("change", function(e){ self._compareScenId=e.target.value; self._updateKpiComparison(self._calcTotals()); });
       $("btnSaveScenario").addEventListener("click", function(){
         var name=$("scenNameInput").value.trim()||("Escenario "+(self._scenarios.length+1));
         self._saveScenario(name,false); $("scenNameInput").value=""; self._renderScenarios(); self._recalculate();
@@ -496,17 +599,9 @@
           chip.classList.toggle("active",self._activeAlgos[algo]); self._renderForecast();
         });
       });
-      ["fcstZoomAll","fcstZoomHist","fcstZoom6","fcstZoom12"].forEach(function(id){
-        $(id).addEventListener("click", function(){
-          ["fcstZoomAll","fcstZoomHist","fcstZoom6","fcstZoom12"].forEach(function(z){ $(z).classList.remove("active"); });
-          $(id).classList.add("active");
-          if (id==="fcstZoomAll")  self._zoomRange=[0,35];
-          if (id==="fcstZoomHist") self._zoomRange=[0,23];
-          if (id==="fcstZoom6")    self._zoomRange=[18,29];
-          if (id==="fcstZoom12")   self._zoomRange=[24,35];
-          self._renderForecast();
-        });
-      });
+      $("dateFrom").addEventListener("change", function(e){ self._dateFrom=Number(e.target.value); if(self._dateTo<self._dateFrom) { self._dateTo=Math.min(self._dateFrom+5, ALL_LABELS.length-1); $("dateTo").value=self._dateTo; } self._renderForecast(); });
+      $("dateTo").addEventListener("change", function(e){ self._dateTo=Number(e.target.value); if(self._dateFrom>self._dateTo) { self._dateFrom=Math.max(self._dateTo-5,0); $("dateFrom").value=self._dateFrom; } self._renderForecast(); });
+      $("btnDateReset").addEventListener("click", function(){ self._dateFrom=0; self._dateTo=ALL_LABELS.length-1; $("dateFrom").value=0; $("dateTo").value=ALL_LABELS.length-1; self._renderForecast(); });
       $("smoothToggle").addEventListener("click", function(){ self._smoothOutliers=!self._smoothOutliers; $("smoothToggle").classList.toggle("active",self._smoothOutliers); self._renderForecast(); });
       $("easterToggle").addEventListener("click", function(){
         self._easterState=(self._easterState+1)%3;
@@ -529,6 +624,20 @@
       $("btnAutoCalibrate").addEventListener("click", function(){ self._autoCalibrate(); });
       $("btnGoalSeek").addEventListener("click", function(){ self._runGoalSeek(); });
       $("btnGoalApply").addEventListener("click", function(){ self._applyGoalSolution(); });
+      $("btnRenConfirm").addEventListener("click", function(){
+        var newName=$("scenRenInput").value.trim();
+        if(!newName||!self._renameTargetId){return;}
+        var sc=self._scenarios.find(function(s){return s.id===self._renameTargetId;});
+        if(sc){ sc.name=newName; self._showToast("Escenario renombrado a '"+newName+"'"); }
+        self._renameTargetId=null; $("scenRenForm").classList.remove("open"); self._renderScenarios(self._calcTotals());
+      });
+      $("btnRenCancel").addEventListener("click", function(){ self._renameTargetId=null; $("scenRenForm").classList.remove("open"); });
+    }
+
+    _initDateSelectors() {
+      var df=this._$("dateFrom"), dt=this._$("dateTo");
+      ALL_LABELS.forEach(function(lbl,i){ var o=document.createElement("option"); o.value=i; o.textContent=lbl; df.appendChild(o); var o2=document.createElement("option"); o2.value=i; o2.textContent=lbl; dt.appendChild(o2); });
+      df.value=0; dt.value=ALL_LABELS.length-1;
     }
 
     _saveScenario(name, silent) {
@@ -657,7 +766,7 @@
         var dTtv=t.totTtv-ref.totals.totTtv;
         this._$("kpiTtvDelta").textContent="vs "+ref.name+": "+(dTtv>=0?"+":"")+fmt(dTtv,0)+" k€";
       }
-      this._renderScenarios(t); this._renderWaterfall(t); this._renderPvmBridge(t); this._debouncedForecast();
+      this._renderScenarios(t); this._renderWaterfall(t); this._renderPvmBridge(t); this._renderObjectives(t); this._updateKpiComparison(t); this._debouncedForecast();
     }
 
     _renderScenarios(curTotals) {
@@ -665,17 +774,64 @@
       chips.innerHTML="";
       this._scenarios.forEach(function(sc,idx){
         var c=document.createElement("span"); c.className="scen-chip";
-        c.innerHTML='<span>'+escHtml(sc.name)+'</span><button class="sc-load" data-id="'+sc.id+'">&#8635; Cargar</button>'+(idx===0?'':'<button class="sc-del" data-id="'+sc.id+'">&times;</button>');
+        var updBtn='<button class="sc-upd" data-id="'+sc.id+'" title="Sobrescribir con estado actual">&#8679;</button>';
+        var renBtn='<button class="sc-ren" data-id="'+sc.id+'" title="Renombrar">&#9998;</button>';
+        var delBtn=idx===0?'':'<button class="sc-del" data-id="'+sc.id+'">&times;</button>';
+        c.innerHTML='<span>'+escHtml(sc.name)+'</span><button class="sc-load" data-id="'+sc.id+'">&#8635;</button>'+updBtn+renBtn+delBtn;
         chips.appendChild(c);
       });
       chips.querySelectorAll(".sc-load").forEach(function(b){ b.addEventListener("click",function(){ self._loadScenario(b.dataset.id); }); });
+      chips.querySelectorAll(".sc-upd").forEach(function(b){ b.addEventListener("click",function(){
+        var sc=self._scenarios.find(function(s){return s.id===b.dataset.id;}); if(!sc)return;
+        sc.props=JSON.parse(JSON.stringify(self._props)); sc.channels=JSON.parse(JSON.stringify(self._channels)); sc.bus=JSON.parse(JSON.stringify(self._bus)); sc.totals=self._calcTotals();
+        self._showToast("Escenario '"+sc.name+"' actualizado"); self._renderScenarios(self._calcTotals());
+      }); });
+      chips.querySelectorAll(".sc-ren").forEach(function(b){ b.addEventListener("click",function(){
+        self._renameTargetId=b.dataset.id;
+        var sc=self._scenarios.find(function(s){return s.id===b.dataset.id;}); if(sc) self._$("scenRenInput").value=sc.name;
+        self._$("scenRenForm").classList.add("open");
+      }); });
       chips.querySelectorAll(".sc-del").forEach(function(b){ b.addEventListener("click",function(){ self._deleteScenario(b.dataset.id); }); });
       var sel=this._$("pvmRefSelect");
       if (sel) sel.innerHTML=this._scenarios.map(function(s){ return '<option value="'+s.id+'"'+(s.id===self._pvmRefId?' selected':'')+'>'+escHtml(s.name)+'</option>'; }).join("");
+      var kpiSel=this._$("kpiCmpSelect");
+      if (kpiSel) kpiSel.innerHTML='<option value="">— ninguno —</option>'+this._scenarios.map(function(s){ return '<option value="'+s.id+'"'+(s.id===self._compareScenId?' selected':'')+'>'+escHtml(s.name)+'</option>'; }).join("");
       var baseRef=this._scenarios.length?this._scenarios[0].totals:t;
       var rows='<tr class="row-current"><td>&#9654; Actual</td><td>'+fmt(t.totTtv,0)+'</td><td>'+fmt(t.totNetSales,0)+'</td><td>'+fmt(t.totMc1,0)+'</td><td>'+(t.totTtv>0?fmt((t.totMc1/t.totTtv)*100,1):"0,0")+'%</td><td>'+fmt(t.totPax,0)+'k</td><td class="'+(t.totMc1>=baseRef.totMc1?'pos':'neg')+'">'+(t.totMc1>=baseRef.totMc1?'+':'')+fmt(t.totMc1-baseRef.totMc1,0)+' k&euro;</td></tr>';
       this._scenarios.forEach(function(sc){ var st=sc.totals, diff=st.totMc1-baseRef.totMc1; rows+='<tr><td>'+escHtml(sc.name)+'</td><td>'+fmt(st.totTtv,0)+'</td><td>'+fmt(st.totNetSales,0)+'</td><td>'+fmt(st.totMc1,0)+'</td><td>'+(st.totTtv>0?fmt((st.totMc1/st.totTtv)*100,1):"0,0")+'%</td><td>'+fmt(st.totPax,0)+'k</td><td class="'+(diff>=0?'pos':'neg')+'">'+(diff>=0?'+':'')+fmt(diff,0)+' k&euro;</td></tr>'; });
       this._$("scenCompareTable").innerHTML='<table class="data-table"><thead><tr><th>Escenario</th><th>TTV</th><th>Venta Neta</th><th>MC I</th><th>%</th><th>Pax</th><th>&Delta;MC I</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    }
+
+    _renderObjectives(t) {
+      var grid=this._$("objGrid"); if(!grid)return;
+      if(!this._objectives.length){ grid.innerHTML='<div style="font-size:11.5px;color:#8899aa;grid-column:1/-1;padding:6px 0;">Sin objetivos definidos. Pulsa <strong>+ Nuevo objetivo</strong> para añadir.</div>'; return; }
+      var metricVal={ mc1:t.totMc1, ttv:t.totTtv, pax:t.totPax };
+      var metricUnit={ mc1:"k€", ttv:"k€", pax:"k" };
+      var metricLabel={ mc1:"MC I", ttv:"TTV", pax:"Pax" };
+      var html=""; var self=this;
+      this._objectives.forEach(function(obj){
+        var cur=metricVal[obj.metric]||0, pct=obj.target>0?(cur/obj.target)*100:0;
+        var sem=pct>=90?"green":pct>=70?"amber":"red";
+        var semLabel=pct>=90?"▲ En objetivo":pct>=70?"≈ Próximo":"▼ Bajo objetivo";
+        html+='<div class="obj-card"><div class="obj-name"><span class="obj-semaphore '+sem+'"></span>'+escHtml(obj.name)+'</div>'
+          +'<div class="obj-current">'+fmt(cur,0)+' '+metricUnit[obj.metric]+'</div>'
+          +'<div class="obj-target">Objetivo: '+fmt(obj.target,0)+' '+metricUnit[obj.metric]+' ('+fmt(pct,1)+'%) &nbsp;'+semLabel+'</div>'
+          +'<button class="btn-danger" data-objid="'+obj.id+'" style="margin-top:5px;font-size:10px;">&times;</button></div>';
+      });
+      grid.innerHTML=html;
+      grid.querySelectorAll(".btn-danger[data-objid]").forEach(function(b){ b.addEventListener("click",function(){ self._objectives=self._objectives.filter(function(o){return o.id!==b.dataset.objid;}); self._renderObjectives(self._calcTotals()); }); });
+    }
+
+    _updateKpiComparison(t) {
+      var sc=this._scenarios.find(function(s){return s.id===this._compareScenId;},this);
+      var fields=[{cmpId:"kpiTtvCmp",cur:t.totTtv,ref:sc?sc.totals.totTtv:null},{cmpId:"kpiNetCmp",cur:t.totNetSales,ref:sc?sc.totals.totNetSales:null},{cmpId:"kpiMc1Cmp",cur:t.totMc1,ref:sc?sc.totals.totMc1:null},{cmpId:"kpiPaxCmp",cur:t.totPax,ref:sc?sc.totals.totPax:null}];
+      fields.forEach(function(f){
+        var el=this._$(f.cmpId); if(!el)return;
+        if(!sc||f.ref==null){ el.textContent=""; el.className="kpi-delta"; return; }
+        var delta=f.cur-f.ref, pct=f.ref!==0?((delta/f.ref)*100):0, pos=delta>=0;
+        el.className="kpi-delta "+(pos?"pos":"neg");
+        el.textContent=(pos?"+":"")+fmt(delta,0)+" k ("+(pos?"+":"")+fmt(pct,1)+"%) vs "+sc.name;
+      },this);
     }
 
     _debouncedForecast() { var self=this; clearTimeout(self._fcstTimer); self._fcstTimer=setTimeout(function(){ self._renderForecast(); },150); }
@@ -742,23 +898,45 @@
     }
 
     _renderForecastChart(data,forecasts) {
-      var allLabels=HIST_LABELS.concat(FCST_LABELS), z=this._zoomRange, W=700,H=260,padL=55,padR=20,padT=24,padB=36, cW=W-padL-padR,cH=H-padT-padB;
+      var allLabels=ALL_LABELS, z=[this._dateFrom,this._dateTo], W=700,H=260,padL=55,padR=20,padT=24,padB=36, cW=W-padL-padR,cH=H-padT-padB;
       var allVals=[]; for(var i=z[0];i<=z[1];i++){if(i<data.length)allVals.push(data[i]);Object.keys(forecasts).forEach(function(k){if(forecasts[k]&&i>=24&&(i-24)<forecasts[k].length)allVals.push(forecasts[k][i-24]);});}
       if(!allVals.length)return;
       var minV=Math.min.apply(null,allVals)*0.9,maxV=Math.max.apply(null,allVals)*1.1,rangeV=maxV-minV||1,totalPts=z[1]-z[0]+1;
       function xP(idx){return padL+((idx-z[0])/(totalPts-1))*cW;} function yP(v){return padT+cH-((v-minV)/rangeV)*cH;}
-      var out=[];
+      var out=[], defIds=[];
       for(var g=0;g<=4;g++){var gy=padT+(cH/4)*g,gv=maxV-(rangeV/4)*g;out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="#eef2f6" stroke-dasharray="3,2"/><text x="'+(padL-5)+'" y="'+(gy+3)+'" text-anchor="end" font-size="9" fill="#8899aa">'+fmt(gv/1000,0)+'M</text>');}
       for(var i=z[0];i<=z[1];i++){if((i%3===0)||i===z[0]||i===z[1])out.push('<text x="'+xP(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="8.5" fill="#8899aa">'+allLabels[i]+'</text>');}
       var bestFcst=forecasts[this._bestAlgo];
-      if(bestFcst){var b80u=[],b80l=[],b95u=[],b95l=[];for(var i=24;i<=35;i++){if(i>=z[0]&&i<=z[1]){var v=bestFcst[i-24];b80u.push(xP(i)+","+yP(v*1.08));b80l.unshift(xP(i)+","+yP(v*0.92));b95u.push(xP(i)+","+yP(v*1.16));b95l.unshift(xP(i)+","+yP(v*0.84));}}if(b95u.length){out.push('<polygon points="'+b95u.concat(b95l).join(" ")+'" fill="'+ALGO_COLORS[this._bestAlgo]+'" opacity="0.07"/>');out.push('<polygon points="'+b80u.concat(b80l).join(" ")+'" fill="'+ALGO_COLORS[this._bestAlgo]+'" opacity="0.12"/>')};}
+      if(bestFcst){
+        var aColor=ALGO_COLORS[this._bestAlgo];
+        var gradId="fcstGrad_"+this._bestAlgo; defIds.push('<linearGradient id="'+gradId+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+aColor+'" stop-opacity="0.25"/><stop offset="100%" stop-color="'+aColor+'" stop-opacity="0.03"/></linearGradient>');
+        var areaTop=[], i95u=[],i95l=[],i80u=[],i80l=[];
+        for(var i=Math.max(z[0],24);i<=Math.min(z[1],35);i++){var v=bestFcst[i-24];i95u.push([xP(i),yP(v*1.16)]);i95l.push([xP(i),yP(v*0.84)]);i80u.push([xP(i),yP(v*1.08)]);i80l.push([xP(i),yP(v*0.92)]);areaTop.push([xP(i),yP(v)]);}
+        if(areaTop.length){
+          var polyPts95=i95u.map(function(p){return p[0]+","+p[1];}).concat(i95l.slice().reverse().map(function(p){return p[0]+","+p[1];})).join(" ");
+          var polyPts80=i80u.map(function(p){return p[0]+","+p[1];}).concat(i80l.slice().reverse().map(function(p){return p[0]+","+p[1];})).join(" ");
+          out.push('<polygon points="'+polyPts95+'" fill="'+aColor+'" opacity="0.07"/>');
+          out.push('<polygon points="'+polyPts80+'" fill="'+aColor+'" opacity="0.12"/>');
+          var bottomY=padT+cH, floorX=areaTop[0][0];
+          var areaFillPts=areaTop.map(function(p){return p[0]+","+p[1];}).concat([[areaTop[areaTop.length-1][0],bottomY],[floorX,bottomY]]);
+          out.push('<polygon points="'+areaFillPts.map(function(p){return p[0]+","+p[1];}).join(" ")+'" fill="url(#'+gradId+')" />');
+        }
+      }
       if(z[0]<=23&&z[1]>=24){var xDiv=xP(23.5);out.push('<line x1="'+xDiv+'" y1="'+padT+'" x2="'+xDiv+'" y2="'+(H-padB)+'" stroke="#aaa" stroke-dasharray="4,3"/><text x="'+(xDiv-3)+'" y="'+(padT+10)+'" text-anchor="end" font-size="8.5" fill="#888">Hist.</text><text x="'+(xDiv+3)+'" y="'+(padT+10)+'" text-anchor="start" font-size="8.5" fill="#888">Fcst.</text>');}
-      var actPts=[]; for(var i=z[0];i<=Math.min(z[1],23);i++) actPts.push(xP(i)+","+yP(data[i]));
-      if(actPts.length>1) out.push('<polyline points="'+actPts.join(" ")+'" fill="none" stroke="#14488a" stroke-width="2"/>');
+      var actPts=[]; for(var i=z[0];i<=Math.min(z[1],23);i++) actPts.push([xP(i),yP(data[i])]);
+      if(actPts.length>1){ var dHist=mkBezier(actPts); out.push('<path d="'+dHist+'" fill="none" stroke="#14488a" stroke-width="2.2"/>'); }
       if(!this._smoothOutliers) OUTLIER_IDX.forEach(function(oi){if(oi>=z[0]&&oi<=z[1])out.push('<circle cx="'+xP(oi)+'" cy="'+yP(data[oi])+'" r="4" fill="#bb0000" opacity="0.8"/>');});
       var self=this;
-      ["hw","dh","ols","wma","ens"].forEach(function(k){ if(!self._activeAlgos[k]||!forecasts[k])return; var pts=[]; for(var i=24;i<=35;i++) if(i>=z[0]&&i<=z[1]) pts.push(xP(i)+","+yP(forecasts[k][i-24])); if(pts.length){var prefix=(z[0]<=23&&z[1]>=24)?(xP(23)+","+yP(data[23])+" "):""; out.push('<polyline points="'+prefix+pts.join(" ")+'" fill="none" stroke="'+ALGO_COLORS[k]+'" stroke-width="1.5" stroke-dasharray="6,3"/>');} });
-      this._$("fcstChart").innerHTML=out.join("");
+      ["hw","dh","ols","wma","ens"].forEach(function(k){ if(!self._activeAlgos[k]||!forecasts[k])return;
+        var pts=[]; if(z[0]<=23&&z[1]>=24&&actPts.length) pts.push(actPts[actPts.length-1]);
+        for(var i=Math.max(z[0],24);i<=Math.min(z[1],35);i++) pts.push([xP(i),yP(forecasts[k][i-24])]);
+        if(pts.length<2)return;
+        var isBest=(k===self._bestAlgo);
+        var dFcst=mkBezier(pts); out.push('<path d="'+dFcst+'" fill="none" stroke="'+ALGO_COLORS[k]+'" stroke-width="'+(isBest?"2":"1.5")+'" stroke-dasharray="'+(isBest?"none":"6,3")+'"/>');
+        if(isBest){ out.push('<path d="'+dFcst+'" fill="none" stroke="'+ALGO_COLORS[k]+'" stroke-width="6" opacity="0.15"/>'); }
+      });
+      var defs=defIds.length?'<defs>'+defIds.join("")+'</defs>':"";
+      this._$("fcstChart").innerHTML=defs+out.join("");
     }
 
     _updateBacktestTable(bt) {
@@ -848,8 +1026,8 @@
     getBuAsp(buId)      { var b=this._bus.find(function(x){return x.id===buId;}); return b?Math.round(b.asp*(1+this._props.cogsInflation*this._props.passThrough)):0; }
     getBuMc1(buId)      { var t=this._calcTotals().perBu.find(function(x){return x.id===buId;}); return t?Math.round(t.mc1):0; }
     getTotalMc1()       { return Math.round(this._calcTotals().totMc1); }
-    getBuIds()          { return this._bus.filter(function(b){return b.active;}).map(function(b){return b.id;}); }
-    getScenarioNames()  { return this._scenarios.map(function(s){return s.name;}); }
+    getBuIds()          { return JSON.stringify(this._bus.filter(function(b){return b.active;}).map(function(b){return b.id;})); }
+    getScenarioNames()  { return JSON.stringify(this._scenarios.map(function(s){return s.name;})); }
     getForecastTotal12m(){ var data=this._getWorkingData(),fc=hwMultiplicative(data,this._hwParams.alpha,this._hwParams.beta,this._hwParams.gamma,12); if(!fc)return 0; var baseTtv=this._calcTotals().totTtv,histAvg=data.reduce(function(s,v){return s+v;},0)/data.length,sf=histAvg>0?baseTtv/(histAvg*12):1; return Math.round(fc.reduce(function(s,v){return s+v*sf;},0)); }
     getBestAlgorithm()  { return this._bestAlgo; }
     getBestMAPE()       { var bt=runBacktest(this._getWorkingData(),6,this._hwParams,this._dhParams); return bt[this._bestAlgo]?parseFloat(bt[this._bestAlgo].mape.toFixed(2)):0; }

@@ -1,6 +1,6 @@
 {
   "id": "com.veci.margin.simulator.v3",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "VECI Commercial Margin & PxQ Simulator v3",
   "description": "Simulador comercial PxQ multicanal con gestor de escenarios, nuevas BUs, canales dinámicos, PVM Bridge ampliado, Forecast predictivo y Goal Seek. Conectado a VECI_FIN_PNL.",
   "newInstancePrefix": "MarginSimulatorV3",
