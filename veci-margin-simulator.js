@@ -481,8 +481,8 @@
         <div id="btestTable"></div>
       </div>
       <div class="decomp-row">
-        <div><div style="font-size:11.5px;font-weight:700;color:#0a2e5c;margin-bottom:6px;">&Iacute;ndices Estacionales</div><svg id="decompSeasonChart" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg></div>
-        <div><div style="font-size:11.5px;font-weight:700;color:#0a2e5c;margin-bottom:6px;">Tendencia Desestacionalizada</div><svg id="decompTrendChart" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg></div>
+        <div><div style="font-size:11.5px;font-weight:700;color:#0a2e5c;margin-bottom:3px;">&Iacute;ndices Estacionales</div><p style="font-size:10px;color:#6b7c8e;margin:0 0 5px;line-height:1.45;">Factor mensual sobre la media anual (1,0 = neutral). Azul = mes alto, naranja = mes bajo.</p><svg id="decompSeasonChart" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg></div>
+        <div><div style="font-size:11.5px;font-weight:700;color:#0a2e5c;margin-bottom:3px;">Tendencia Desestacionalizada</div><p style="font-size:10px;color:#6b7c8e;margin:0 0 5px;line-height:1.45;">Azul = TTV sin efecto estacional. Verde = regresi&oacute;n lineal (tendencia estructural de fondo).</p><svg id="decompTrendChart" viewBox="0 0 320 155" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg></div>
       </div>
       <div style="margin-top:10px;border-top:1px solid #eef2f6;padding-top:10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
@@ -1042,12 +1042,36 @@
       sf.forEach(function(v,i){ var color=v>=1?"#0070f2":"#d98200",x=padL+i*colW+(colW-barW)/2,yTop=sfY(Math.max(1,v)),yBot=sfY(Math.min(1,v)); out.push('<rect x="'+x+'" y="'+yTop+'" width="'+barW+'" height="'+Math.max(2,yBot-yTop)+'" rx="2" fill="'+color+'" opacity="0.8"/><text x="'+(x+barW/2)+'" y="'+(yTop-3)+'" text-anchor="middle" font-size="7.5" fill="'+color+'" font-weight="700">'+v.toFixed(2).replace(".",",")+'x</text><text x="'+(x+barW/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="7.5" fill="#8899aa">'+MONTH_NAMES[i]+'</text>'); });
       out.push('<line x1="'+padL+'" y1="'+sfY(1)+'" x2="'+(W-padR)+'" y2="'+sfY(1)+'" stroke="#aaa" stroke-dasharray="2,2" stroke-width="0.8"/>');
       this._$("decompSeasonChart").innerHTML=out.join("");
-      var des=data.map(function(v,i){return v/sf[i%12];}), W2=320,H2=120,padL2=30,padR2=8,padT2=16,padB2=20,cW2=W2-padL2-padR2,cH2=H2-padT2-padB2;
-      var minD=Math.min.apply(null,des)*0.95,maxD=Math.max.apply(null,des)*1.05,rangeD=maxD-minD||1;
-      function dY(v){return padT2+cH2-((v-minD)/rangeD)*cH2;} function dX(i){return padL2+(i/(des.length-1))*cW2;}
-      var n=des.length,sx=0,sy=0,sxy=0,sx2=0; for(var i=0;i<n;i++){sx+=i;sy+=des[i];sxy+=i*des[i];sx2+=i*i;}
+      var des=data.map(function(v,i){return v/sf[i%12];}), n=des.length;
+      var W2=320,H2=155,padL2=42,padR2=12,padT2=16,padB2=42,cW2=W2-padL2-padR2,cH2=H2-padT2-padB2;
+      var minD=Math.min.apply(null,des)*0.96,maxD=Math.max.apply(null,des)*1.04,rangeD=maxD-minD||1;
+      function dY(v){return padT2+cH2-((v-minD)/rangeD)*cH2;}
+      function dX(i){return padL2+(i/(n-1))*cW2;}
+      var sx=0,sy=0,sxy=0,sx2=0; for(var i=0;i<n;i++){sx+=i;sy+=des[i];sxy+=i*des[i];sx2+=i*i;}
       var b=(n*sxy-sx*sy)/(n*sx2-sx*sx), a=(sy-b*sx)/n;
-      this._$("decompTrendChart").innerHTML='<polyline points="'+des.map(function(v,i){return dX(i)+","+dY(v);}).join(" ")+'" fill="none" stroke="#14488a" stroke-width="1.2" opacity="0.5"/><polyline points="'+dX(0)+","+dY(a)+" "+dX(n-1)+","+dY(a+b*(n-1))+'" fill="none" stroke="#107e3e" stroke-width="2"/>';
+      var out2=[];
+      for(var g=0;g<=3;g++){
+        var gv=minD+(rangeD/3)*g, gy=dY(gv);
+        out2.push('<line x1="'+padL2+'" y1="'+gy+'" x2="'+(W2-padR2)+'" y2="'+gy+'" stroke="#e9eef3" stroke-dasharray="3,2" stroke-width="0.8"/>');
+        out2.push('<text x="'+(padL2-4)+'" y="'+(gy+3)+'" text-anchor="end" font-size="8" fill="#8899aa">'+fmt(gv/1000,0)+'M</text>');
+      }
+      out2.push('<line x1="'+padL2+'" y1="'+padT2+'" x2="'+padL2+'" y2="'+(padT2+cH2)+'" stroke="#c0cdd8" stroke-width="0.8"/>');
+      out2.push('<line x1="'+padL2+'" y1="'+(padT2+cH2)+'" x2="'+(W2-padR2)+'" y2="'+(padT2+cH2)+'" stroke="#c0cdd8" stroke-width="0.8"/>');
+      [[0,HIST_LABELS[0]],[6,HIST_LABELS[6]],[12,HIST_LABELS[12]],[18,HIST_LABELS[18]],[n-1,HIST_LABELS[n-1]]].forEach(function(p){
+        out2.push('<line x1="'+dX(p[0])+'" y1="'+(padT2+cH2)+'" x2="'+dX(p[0])+'" y2="'+(padT2+cH2+3)+'" stroke="#c0cdd8" stroke-width="0.8"/>');
+        out2.push('<text x="'+dX(p[0])+'" y="'+(padT2+cH2+11)+'" text-anchor="middle" font-size="7.5" fill="#8899aa">'+p[1]+'</text>');
+      });
+      out2.push('<polyline points="'+des.map(function(v,i){return dX(i)+","+dY(v);}).join(" ")+'" fill="none" stroke="#14488a" stroke-width="1.5" opacity="0.55"/>');
+      out2.push('<line x1="'+dX(0)+'" y1="'+dY(a)+'" x2="'+dX(n-1)+'" y2="'+dY(a+b*(n-1))+'" stroke="#107e3e" stroke-width="2.2"/>');
+      var slopeSign=b>=0?'+':''; var badgeX=W2-padR2-74;
+      out2.push('<rect x="'+badgeX+'" y="'+(padT2+2)+'" width="72" height="13" rx="3" fill="#e8f5ee"/>');
+      out2.push('<text x="'+(badgeX+36)+'" y="'+(padT2+11)+'" text-anchor="middle" font-size="8" fill="#107e3e" font-weight="700">Tendencia '+slopeSign+fmt(b,0)+' k€/mes</text>');
+      var legY=H2-10;
+      out2.push('<line x1="'+padL2+'" y1="'+legY+'" x2="'+(padL2+14)+'" y2="'+legY+'" stroke="#14488a" stroke-width="1.5" opacity="0.6"/>');
+      out2.push('<text x="'+(padL2+17)+'" y="'+(legY+3.5)+'" font-size="8" fill="#3b4a5c">Serie desestacionalizada</text>');
+      out2.push('<line x1="'+(padL2+114)+'" y1="'+legY+'" x2="'+(padL2+128)+'" y2="'+legY+'" stroke="#107e3e" stroke-width="2"/>');
+      out2.push('<text x="'+(padL2+131)+'" y="'+(legY+3.5)+'" font-size="8" fill="#3b4a5c">Tendencia lineal</text>');
+      var svg=this._$("decompTrendChart"); svg.setAttribute("viewBox","0 0 320 155"); svg.innerHTML=out2.join("");
     }
 
     _renderCampaignSlots() {
