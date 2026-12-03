@@ -475,7 +475,12 @@
     }
 
     onCustomWidgetBeforeUpdate(c) { this._props = Object.assign({}, this._props, c); }
-    onCustomWidgetAfterUpdate() { this._recalculate(); }
+    onCustomWidgetAfterUpdate() {
+      this._$("cogsInflationInput").value = (this._props.cogsInflation * 100).toFixed(1);
+      this._$("passThroughInput").value   = Math.round(this._props.passThrough * 100);
+      this._$("commRateInput").value      = (this._props.commRate * 100).toFixed(1);
+      this._recalculate();
+    }
 
     _$(id) { return this._shadowRoot.getElementById(id); }
 
@@ -1220,5 +1225,7 @@
     }
   }
 
-  customElements.define("com-veci-margin-simulator", VeciMarginSimulator);
+  if (!customElements.get("com-veci-margin-simulator")) {
+    customElements.define("com-veci-margin-simulator", VeciMarginSimulator);
+  }
 })();

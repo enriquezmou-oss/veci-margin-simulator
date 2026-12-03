@@ -7,6 +7,7 @@
   "vendor": "Jose Enriquez SixSevenGroup",
   "eula": "",
   "license": "MIT",
+  "icon": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxMiIgZmlsbD0iIzBhMmU1YyIvPjxwYXRoIGQ9Ik0xMiA0NGwxMC0xNiAxMCA4IDEwLTIwIDEwIDEyIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMGNjYWEiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHJlY3QgeD0iMTIiIHk9IjQ4IiB3aWR0aD0iNiIgaGVpZ2h0PSI0IiByeD0iMSIgZmlsbD0iIzAwN0VBQiIvPjxyZWN0IHg9IjIyIiB5PSI0MCIgd2lkdGg9IjYiIGhlaWdodD0iMTIiIHJ4PSIxIiBmaWxsPSIjMDA3RUFCIi8+PHJlY3QgeD0iMzIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNiIgcng9IjEiIGZpbGw9IiMwMDdFQUIiLz48cmVjdCB4PSI0MiIgeT0iMjgiIHdpZHRoPSI2IiBoZWlnaHQ9IjI0IiByeD0iMSIgZmlsbD0iIzEwN2UzZSIvPjwvc3ZnPg==",
   "webcomponents": [
     {
       "kind": "main",
