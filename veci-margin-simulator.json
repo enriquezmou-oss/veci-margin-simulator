@@ -11,7 +11,7 @@
   "webcomponents": [
     {
       "kind": "main",
-      "tag": "com-veci-margin-simulator",
+      "tag": "com-veci-margin-simulator-1-x",
       "url": "https://enriquezmou-oss.github.io/veci-margin-simulator/veci-margin-simulator.js",
       "integrity": "",
       "ignoreIntegrity": true
