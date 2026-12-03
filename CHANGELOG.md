@@ -7,6 +7,35 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.2.0] — Diciembre 2026
+
+### Añadido
+
+#### 1. Descripciones contextuales en cada sección
+- Párrafo explicativo bajo el título de cada sección del widget (`.section-desc`), detallando su propósito y cómo utilizarla.
+
+#### 2. Gestor de Escenarios rediseñado — tabla interactiva
+- Los escenarios se muestran en una tabla clara con columnas TTV, Venta Neta, MC I, %Mg, Pax, ΔMC I.
+- Clic en cualquier fila → carga el escenario en los sliders y activa modo edición (banner amarillo con botón "Descartar").
+- Botones ⬆ (actualizar snapshot) y ✏ (renombrar) por fila; fila resaltada en amarillo durante edición.
+- Eliminado el antiguo sistema de chips, sustituido por la tabla con acciones inline.
+
+#### 3. Comparativa KPI vs todos los escenarios
+- Nueva sección "Comparativa vs todos los escenarios" (`.kpi-allcmp`) con tabla de deltas absolutos y porcentuales.
+- Elimina el antiguo selector "Comparar KPIs con:" en favor de mostrar todos los escenarios simultáneamente.
+
+#### 4. Campañas y Eventos Especiales rediseñados
+- Cada campaña tiene: nombre libre, mes inicio, mes fin, variable (TTV / Pax / ASP) y % de variación.
+- El ajuste se aplica a todos los meses del rango (monthStart → monthEnd) en lugar de un único mes.
+- Layout en tarjetas (`.campaign-card`) con formulario en cuadrícula 2 columnas, legible y sin ambigüedad.
+
+#### 5. Modo Experto con descripciones de parámetros
+- Parámetros agrupados en dos bloques: Holt-Winters Multiplicativo y Damped Holt.
+- Cada parámetro (α, β, γ, φ) lleva título de grupo (h4), descripción funcional (`.expert-param-desc`) y rango recomendado.
+- El botón Auto-calibrar incluye descripción del proceso (48 combinaciones, backtesting 6m, minimiza MAPE).
+
+---
+
 ## [3.1.0] — Diciembre 2026
 
 ### Añadido

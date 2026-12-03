@@ -1,6 +1,6 @@
 # VECI Commercial Margin & P×Q Simulator
 
-**SAP Analytics Cloud Custom Widget — v3.1.0**
+**SAP Analytics Cloud Custom Widget — v3.2.0**
 
 Simulador interactivo de rentabilidad comercial para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_FIN_PNL` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real el volumen, tarifas y mix de canales de cada unidad de negocio, comparar múltiples escenarios y ver al instante su impacto en TTV Bruto, Venta Neta y Margen de Contribución I — más forecast predictivo con 5 algoritmos, PVM Bridge ampliado y Goal Seek.
 
@@ -8,18 +8,15 @@ Simulador interactivo de rentabilidad comercial para Viajes El Corte Inglés (VE
 
 ---
 
-## Novedades v3.1.0
+## Novedades v3.2.0
 
 | Funcionalidad | Descripción |
 |---|---|
-| **Logo SAP corregido** | Renderizaba "SPA"; ahora muestra "SAP" correctamente vía `<text>` vectorial. |
-| **Objetivos Comerciales** | Tarjetas con semáforo verde/ámbar/rojo por % cumplimiento vs objetivo personalizado (MC I, TTV, Pax). |
-| **Edición de escenarios** | Botón ⬆ sobrescribe snapshot con estado actual; botón ✏ renombra sin tocar los datos. |
-| **KPI comparativa** | Selector sobre el strip de KPIs muestra delta absoluto y % vs cualquier escenario guardado. |
-| **Navegación temporal dinámica** | Desplegables Desde/Hasta con las 36 etiquetas reales (Ene24-Dic26) en lugar de presets fijos. |
-| **Guía de usuario** | Botón ? en el Shell Bar abre modal con documentación completa en español de cada sección. |
-| **Forecast con Bézier** | Curvas suaves (Catmull-Rom), área de relleno con gradiente, glow en mejor algoritmo, todas las curvas activas superpuestas. |
-| **getBuIds / getScenarioNames** | Corregidos para devolver `JSON.stringify(array)` como documenta el README. |
+| **Descripciones contextuales** | Párrafo explicativo bajo el título de cada sección del widget. |
+| **Gestor de Escenarios rediseñado** | Tabla interactiva: clic en fila carga el escenario y activa modo edición con banner amarillo. Botones ⬆/✏/✕ por fila. |
+| **Comparativa KPI vs todos** | Tabla de deltas (absoluto + %) del estado actual vs todos los escenarios guardados simultáneamente. |
+| **Campañas rediseñadas** | Cada campaña lleva nombre, mes inicio, mes fin, variable (TTV/Pax/ASP) y % de variación aplicado a todo el rango. |
+| **Modo Experto descriptivo** | α/β/γ/φ agrupados por algoritmo con nombre, descripción funcional y rango recomendado de cada parámetro. |
 
 
 

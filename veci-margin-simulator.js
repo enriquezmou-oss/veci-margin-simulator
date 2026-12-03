@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.1.0";
+  var VERSION = "3.2.0";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -298,6 +298,31 @@
       .obj-controls { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-top:8px; }
       .obj-controls label { font-size:11px; font-weight:600; color:#3b4a5c; display:flex; flex-direction:column; gap:3px; }
       .obj-controls input, .obj-controls select { padding:4px 7px; border:1px solid #b0bec5; border-radius:4px; font-size:11.5px; }
+      .section-desc { font-size:11px; color:#6b7c8e; margin:-4px 0 10px; line-height:1.55; }
+      .scen-table { width:100%; border-collapse:collapse; font-size:11.5px; margin-top:6px; }
+      .scen-table th { background:#f0f4f8; text-align:left; padding:6px 9px; font-weight:700; color:#3b4a5c; border-bottom:2px solid #d9e0e8; font-size:11px; }
+      .scen-table td { padding:7px 9px; border-bottom:1px solid #eef2f6; vertical-align:middle; }
+      .scen-table tr.scen-current td { background:#f0f7ff; font-weight:700; }
+      .scen-table tr.scen-editing td { background:#fff9e6; outline:2px solid #d98200; }
+      .scen-table tr:not(.scen-current):hover td { background:#f8fafc; cursor:pointer; }
+      .scen-action-row { display:flex; gap:4px; }
+      .scen-editing-banner { background:#fff3cd; border:1px solid #ffc107; border-radius:6px; padding:7px 12px; margin-bottom:8px; display:none; font-size:12px; font-weight:600; color:#856404; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+      .scen-editing-banner.show { display:flex; }
+      .kpi-allcmp { margin-top:6px; overflow-x:auto; }
+      .kpi-allcmp table { width:100%; border-collapse:collapse; font-size:11px; }
+      .kpi-allcmp th { background:#f0f4f8; padding:5px 8px; font-weight:700; color:#3b4a5c; border-bottom:1px solid #d9e0e8; text-align:right; }
+      .kpi-allcmp th:first-child { text-align:left; }
+      .kpi-allcmp td { padding:4px 8px; border-bottom:1px solid #f0f4f8; text-align:right; }
+      .kpi-allcmp td:first-child { text-align:left; font-weight:600; color:#0a2e5c; }
+      .campaign-card { background:#f8fafc; border:1px solid #d9e0e8; border-radius:7px; padding:10px 12px; margin-bottom:8px; }
+      .campaign-card-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; }
+      .campaign-card-head strong { font-size:12px; color:#0a2e5c; }
+      .campaign-fields { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; font-size:11px; }
+      .campaign-fields label { font-weight:600; color:#3b4a5c; display:flex; flex-direction:column; gap:3px; }
+      .campaign-fields input, .campaign-fields select { padding:4px 7px; border:1px solid #b0bec5; border-radius:4px; font-size:11.5px; }
+      .expert-param-desc { font-size:10.5px; color:#6b7c8e; font-style:italic; margin-top:-5px; margin-bottom:8px; padding-left:4px; }
+      .expert-param-group { background:#f8fafc; border:1px solid #e6ecf2; border-radius:6px; padding:10px 12px; margin-bottom:10px; }
+      .expert-param-group h4 { font-size:12px; font-weight:700; color:#0a2e5c; margin:0 0 8px; border-bottom:1px solid #d9e0e8; padding-bottom:5px; }
     </style>
 
     <div class="sap-shell">
@@ -326,12 +351,14 @@
       <label>Pass-Through: <input type="number" id="passThroughInput" class="param-input" value="50" min="0" max="100" step="5"/>%</label>
       <label>Comisi&oacute;n Variable: <input type="number" id="commRateInput" class="param-input" value="3.5" min="0" max="15" step="0.5"/>%</label>
     </div>
+    <p class="section-desc" style="padding:0 4px;margin-top:-6px;margin-bottom:10px;"><strong>Inflaci&oacute;n COGS:</strong> sube el coste de proveedores y reduce el margen. &nbsp;<strong>Pass-Through:</strong> fracción de esa subida que se traslada a tarifa (mitiga el impacto). &nbsp;<strong>Comisi&oacute;n Variable:</strong> porcentaje del TTV que va a comisiones de agencia/B2B.</p>
 
     <div class="card-box">
       <div class="section-header">
         <span>&#127919; Objetivos Comerciales</span>
         <button class="btn btn-ghost" id="btnToggleObjForm">+ Nuevo objetivo</button>
       </div>
+      <p class="section-desc">Define KPIs objetivo con valor umbral. El sem&aacute;foro indica el nivel de cumplimiento actual en tiempo real: verde (≥90%), &aacute;mbar (70-90%), rojo (&lt;70%). &Uacute;til para el seguimiento de plan de negocio.</p>
       <div class="obj-grid" id="objGrid"></div>
       <div class="inline-form" id="objForm">
         <label>Nombre: <input type="text" id="objName" style="width:160px;" placeholder="ej. MC I Presupuesto"/></label>
@@ -344,12 +371,16 @@
     <div class="card-box">
       <div class="section-header">
         <span>&#128203; Gestor de Escenarios</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="text" id="scenNameInput" placeholder="Nombre del escenario" style="padding:5px 9px;border:1px solid #b0bec5;border-radius:5px;font-size:12px;min-width:190px;"/>
+          <button class="btn btn-add" id="btnSaveScenario">+ Guardar actual</button>
+        </div>
       </div>
-      <div class="scen-controls">
-        <input type="text" id="scenNameInput" placeholder="Nombre escenario"/>
-        <button class="btn btn-add" id="btnSaveScenario">+ Guardar</button>
+      <p class="section-desc">Captura el estado actual como un escenario con nombre. <strong>Haz clic en cualquier fila</strong> de la tabla para cargar ese escenario en los sliders y editarlo. Cuando termines de ajustar, usa <strong>&#8679; Actualizar</strong> para guardar los cambios, o <strong>Restaurar Base</strong> (barra superior) para volver al presupuesto inicial.</p>
+      <div class="scen-editing-banner" id="scenEditBanner">
+        <span>✏ Editando escenario: <strong id="scenEditName">—</strong> &mdash; ajusta los sliders y par&aacute;metros, luego actualiza el escenario.</span>
+        <button class="btn btn-ghost" id="btnEditCancel" style="font-size:11px;">✕ Descartar</button>
       </div>
-      <div class="scen-chips" id="scenChips"></div>
       <div class="scen-rename-form" id="scenRenForm">
         <span style="font-weight:700;color:#3b4a5c;">Renombrar:</span>
         <input type="text" id="scenRenInput" style="width:200px;" placeholder="Nuevo nombre"/>
@@ -359,19 +390,21 @@
       <div id="scenCompareTable"></div>
     </div>
 
-    <div class="kpi-compare-bar">
-      <span>Comparar KPIs con:</span>
-      <select id="kpiCmpSelect"><option value="">— ninguno —</option></select>
-    </div>
     <div class="kpi-strip">
-      <div class="kpi-card"><div class="kpi-label">TTV Bruto</div><div class="kpi-value" id="kpiTtv">0 k&euro;</div><div class="kpi-sub" id="kpiTtvDelta"></div><div class="kpi-delta" id="kpiTtvCmp"></div></div>
-      <div class="kpi-card teal"><div class="kpi-label">Venta Neta</div><div class="kpi-value" id="kpiNetSales">0 k&euro;</div><div class="kpi-sub" id="kpiTakeRate"></div><div class="kpi-delta" id="kpiNetCmp"></div></div>
-      <div class="kpi-card emerald"><div class="kpi-label">MC I</div><div class="kpi-value" id="kpiMc1">0 k&euro;</div><div class="kpi-sub" id="kpiMc1Pct"></div><div class="kpi-delta" id="kpiMc1Cmp"></div></div>
-      <div class="kpi-card gold"><div class="kpi-label">Pasajeros</div><div class="kpi-value" id="kpiPax">0 k</div><div class="kpi-sub" id="kpiAspAvg"></div><div class="kpi-delta" id="kpiPaxCmp"></div></div>
+      <div class="kpi-card"><div class="kpi-label">TTV Bruto</div><div class="kpi-value" id="kpiTtv">0 k&euro;</div><div class="kpi-sub" id="kpiTtvDelta"></div></div>
+      <div class="kpi-card teal"><div class="kpi-label">Venta Neta</div><div class="kpi-value" id="kpiNetSales">0 k&euro;</div><div class="kpi-sub" id="kpiTakeRate"></div></div>
+      <div class="kpi-card emerald"><div class="kpi-label">MC I</div><div class="kpi-value" id="kpiMc1">0 k&euro;</div><div class="kpi-sub" id="kpiMc1Pct"></div></div>
+      <div class="kpi-card gold"><div class="kpi-label">Pasajeros</div><div class="kpi-value" id="kpiPax">0 k</div><div class="kpi-sub" id="kpiAspAvg"></div></div>
+    </div>
+    <div class="card-box" id="kpiAllCmpBox" style="display:none;padding:10px 14px;">
+      <div style="font-size:11.5px;font-weight:700;color:#0a2e5c;margin-bottom:4px;">Comparativa vs todos los escenarios</div>
+      <p class="section-desc" style="margin-bottom:8px;">Diferencia del estado actual respecto a cada escenario guardado. Verde = mejora, rojo = deterioro.</p>
+      <div class="kpi-allcmp" id="kpiAllCmp"></div>
     </div>
 
     <div class="card-box">
       <div class="section-header"><span>Waterfall TTV &rarr; MC I (k&euro;)</span><span style="font-size:10.5px;color:#5b6b7c;" id="wfCompareLabel"></span></div>
+      <p class="section-desc">Cascada de c&oacute;mo el TTV Bruto se convierte en Margen de Contribuci&oacute;n I: se restan los costes de proveedores (COGS) para obtener la Venta Neta, y luego las comisiones de agencia para obtener el MC I final. Permite identificar de un vistazo d&oacute;nde se consume el margen.</p>
       <svg id="waterfallChart" viewBox="0 0 700 205" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
     </div>
 
@@ -380,11 +413,13 @@
         <span>PVM Bridge (&Delta;MC I)</span>
         <label style="font-size:11px;font-weight:600;color:#3b4a5c;">vs: <select id="pvmRefSelect" style="padding:3px 7px;border:1px solid #b0bec5;border-radius:4px;font-size:11px;"></select></label>
       </div>
+      <p class="section-desc">Descomposici&oacute;n Precio-Volumen-Mix: explica por qu&eacute; ha cambiado el MC I respecto al escenario de referencia. <strong>Efecto Volumen</strong> = m&aacute;s/menos pasajeros. <strong>Precio</strong> = variaci&oacute;n de tarifa ASP. <strong>Mix Canal</strong> = cambio en el reparto entre canales con distinto Take-Rate. <strong>Nuevas BUs</strong> = aportaci&oacute;n de unidades de negocio nuevas. <strong>COGS</strong> = impacto de inflaci&oacute;n y comisiones. Los cinco efectos suman exactamente el &Delta;MC I total.</p>
       <svg id="pvmChart" viewBox="0 0 700 160" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
     </div>
 
     <div class="card-box">
       <div class="section-header"><span>&#128256; Canales</span><button class="btn btn-ghost" id="btnToggleNewChannel">+ Nuevo Canal</button></div>
+      <p class="section-desc">Cada canal de venta tiene un <strong>Take-Rate</strong>: porcentaje del TTV que retiene VECI como margen bruto (el resto va al proveedor como coste). El Take-Rate efectivo de cada BU se calcula como el promedio ponderado por su mix de canales.</p>
       <div class="ch-list" id="channelList"></div>
       <div class="inline-form" id="newChannelForm">
         <label>Nombre: <input type="text" id="newChName" style="width:180px;"/></label>
@@ -395,6 +430,7 @@
 
     <div class="card-box" style="padding:10px 14px;">
       <div class="section-header" style="margin-bottom:0;"><span>&#127970; Unidades de Negocio</span><button class="btn btn-add" id="btnToggleNewBu">+ Nueva BU</button></div>
+      <p class="section-desc" style="margin-top:8px;">Cada Unidad de Negocio genera TTV = Pax × ASP. Ajusta el <strong>Pax</strong> (n&uacute;mero de pasajeros/reservas en miles) y la <strong>ASP</strong> (tarifa media por operaci&oacute;n en €). El mix de canales se auto-normaliza al 100%: cambiar un canal ajusta los dem&aacute;s proporcionalmente. Desactiva una BU con el checkbox para excluirla de todos los c&aacute;lculos.</p>
       <div class="inline-form" id="newBuForm">
         <label>Nombre: <input type="text" id="newBuName" style="width:170px;"/></label>
         <label>Pax base (k): <input type="number" id="newBuPax" value="40" min="5" max="300" step="5" style="width:85px;"/></label>
@@ -407,6 +443,7 @@
 
     <div class="card-box" style="background:#f8fafc;">
       <div class="section-header"><span>&#128269; Goal Seek Comercial</span></div>
+      <p class="section-desc">¿Cu&aacute;nto necesitas subir el volumen o la tarifa para alcanzar un MC I objetivo? El motor de b&uacute;squeda binaria itera hasta encontrar el factor de ajuste exacto. Elige la <strong>palanca</strong> (Volumen Pax o Tarifa ASP) e introduce el <strong>objetivo de MC I</strong> en k€. Si hay soluci&oacute;n, pu&eacute;des aplicarla directamente a los sliders.</p>
       <div class="goal-row">
         <label>Objetivo MC I (k&euro;): <input type="number" id="goalTarget" value="38000" min="0" max="300000" step="100" style="width:110px;"/></label>
         <label>Palanca: <select id="goalLever"><option value="vol">Volumen Pax</option><option value="asp">Tarifa ASP</option></select></label>
@@ -424,6 +461,7 @@
           <button class="toggle-btn" id="easterToggle">Sem.Santa: Off</button>
         </div>
       </div>
+      <p class="section-desc">Proyecci&oacute;n mensual de TTV basada en datos hist&oacute;ricos de 24 meses. Activa uno o m&uacute;ltiples <strong>algoritmos</strong> para ver sus proyecciones superpuestas &mdash; la l&iacute;nea continua gruesa indica el que mejor ajuste tiene (menor MAPE). <strong>Suavizar At&iacute;picos</strong> reemplaza valores anómalos por interpolaci&oacute;n. <strong>Sem.Santa M&oacute;vil</strong> traslada el efecto estacional de Semana Santa entre marzo y abril seg&uacute;n el a&ntilde;o.</p>
       <div class="algo-row" id="algoRow">
         <div class="algo-chip active" data-algo="hw" style="border-color:#0070f2;color:#0070f2;"><span class="algo-dot" style="background:#0070f2;"></span>Holt-Winters</div>
         <div class="algo-chip" data-algo="dh" style="border-color:#008282;color:#008282;"><span class="algo-dot" style="background:#008282;"></span>Damped Holt</div>
@@ -447,31 +485,45 @@
         <div><div style="font-size:11.5px;font-weight:700;color:#0a2e5c;margin-bottom:6px;">Tendencia Desestacionalizada</div><svg id="decompTrendChart" viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg></div>
       </div>
       <div style="margin-top:10px;border-top:1px solid #eef2f6;padding-top:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span style="font-size:12px;font-weight:700;color:#0a2e5c;">&#128197; Calendar Overrides</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-size:12px;font-weight:700;color:#0a2e5c;">&#128197; Campa&ntilde;as y Eventos Especiales</span>
           <button class="collapse-btn" id="btnCalendar">Mostrar</button>
         </div>
+        <p class="section-desc">Ajusta el forecast mensual para periodos concretos: Semana Santa, verano, Black Friday, etc. Cada campa&ntilde;a define un rango de meses del horizonte de forecast (Ene26-Dic26) y un porcentaje de variaci&oacute;n sobre la proyecci&oacute;n base del algoritmo activo. Valor positivo = mayor actividad; negativo = menor actividad. El efecto se acumula si hay campa&ntilde;as solapadas.</p>
         <div class="calendar-panel" id="calendarPanel">
           <div id="campaignSlots"></div>
           <button class="apply-btn" id="btnAddCampaign" style="margin-top:4px;">+ A&ntilde;adir campa&ntilde;a</button>
         </div>
       </div>
       <div style="margin-top:10px;border-top:1px solid #eef2f6;padding-top:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span style="font-size:12px;font-weight:700;color:#0a2e5c;">&#9881;&#65039; Modo Experto</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-size:12px;font-weight:700;color:#0a2e5c;">&#9881;&#65039; Modo Experto &mdash; Par&aacute;metros de Suavizado</span>
           <button class="collapse-btn" id="btnExpert">Mostrar</button>
         </div>
+        <p class="section-desc">Ajusta manualmente los par&aacute;metros internos de los algoritmos. Todos van de 0 a 1 (o de 0,5 a 1 para φ). Mayor valor = el algoritmo reacciona m&aacute;s r&aacute;pido a los cambios recientes; menor valor = m&aacute;s estable y suavizado.</p>
         <div class="expert-panel" id="expertPanel">
-          <div style="font-size:11.5px;font-weight:700;color:#0a2e5c;margin-bottom:8px;">Holt-Winters</div>
-          <div class="param-row"><label>&alpha;</label><input type="range" id="hwAlpha" min="0.05" max="0.95" step="0.05" value="0.4"/><span class="pval" id="hwAlphaVal">0,40</span></div>
-          <div class="param-row"><label>&beta;</label><input type="range" id="hwBeta" min="0.05" max="0.5" step="0.05" value="0.1"/><span class="pval" id="hwBetaVal">0,10</span></div>
-          <div class="param-row"><label>&gamma;</label><input type="range" id="hwGamma" min="0.05" max="0.95" step="0.05" value="0.3"/><span class="pval" id="hwGammaVal">0,30</span></div>
-          <div style="font-size:11.5px;font-weight:700;color:#0a2e5c;margin:10px 0 8px;">Damped Holt</div>
-          <div class="param-row"><label>&alpha;</label><input type="range" id="dhAlpha" min="0.05" max="0.95" step="0.05" value="0.5"/><span class="pval" id="dhAlphaVal">0,50</span></div>
-          <div class="param-row"><label>&beta;</label><input type="range" id="dhBeta" min="0.05" max="0.5" step="0.05" value="0.2"/><span class="pval" id="dhBetaVal">0,20</span></div>
-          <div class="param-row"><label>&phi;</label><input type="range" id="dhPhi" min="0.5" max="0.99" step="0.01" value="0.85"/><span class="pval" id="dhPhiVal">0,85</span></div>
+          <div class="expert-param-group">
+            <h4>Holt-Winters Multiplicativo — captura nivel + tendencia + estacionalidad</h4>
+            <div class="param-row"><label>&alpha; &mdash; Nivel</label><input type="range" id="hwAlpha" min="0.05" max="0.95" step="0.05" value="0.4"/><span class="pval" id="hwAlphaVal">0,40</span></div>
+            <p class="expert-param-desc">Controla cu&aacute;nto peso se da al dato m&aacute;s reciente para actualizar el nivel base. &alpha; alto = m&aacute;s reactivo a cambios de demanda; &alpha; bajo = m&aacute;s inerte. Rango recomendado: 0,20–0,60.</p>
+            <div class="param-row"><label>&beta; &mdash; Tendencia</label><input type="range" id="hwBeta" min="0.05" max="0.5" step="0.05" value="0.1"/><span class="pval" id="hwBetaVal">0,10</span></div>
+            <p class="expert-param-desc">Velocidad a la que cambia la pendiente de la tendencia. Valor bajo = tendencia estable (recomendado para series con crecimiento gradual). Rango: 0,05–0,20.</p>
+            <div class="param-row"><label>&gamma; &mdash; Estacionalidad</label><input type="range" id="hwGamma" min="0.05" max="0.95" step="0.05" value="0.3"/><span class="pval" id="hwGammaVal">0,30</span></div>
+            <p class="expert-param-desc">Actualiza los &iacute;ndices estacionales de cada mes (verano alto, invierno bajo). &gamma; alto = estacionalidad m&aacute;s din&aacute;mica. Rango: 0,10–0,50.</p>
+          </div>
+          <div class="expert-param-group">
+            <h4>Damped Holt &mdash; tendencia que se amortig&uuml;a a largo plazo (sin estacionalidad)</h4>
+            <div class="param-row"><label>&alpha; &mdash; Nivel</label><input type="range" id="dhAlpha" min="0.05" max="0.95" step="0.05" value="0.5"/><span class="pval" id="dhAlphaVal">0,50</span></div>
+            <p class="expert-param-desc">Id&eacute;ntico al &alpha; de Holt-Winters pero sin componente estacional. Ajusta la velocidad de reacci&oacute;n al nivel actual de la serie.</p>
+            <div class="param-row"><label>&beta; &mdash; Tendencia</label><input type="range" id="dhBeta" min="0.05" max="0.5" step="0.05" value="0.2"/><span class="pval" id="dhBetaVal">0,20</span></div>
+            <p class="expert-param-desc">Controla si la tendencia es r&aacute;pida (&beta; alto) o gradual (&beta; bajo). Para series de viajes, 0,10–0,25 suele dar mejor MAPE.</p>
+            <div class="param-row"><label>&phi; &mdash; Amortiguaci&oacute;n</label><input type="range" id="dhPhi" min="0.5" max="0.99" step="0.01" value="0.85"/><span class="pval" id="dhPhiVal">0,85</span></div>
+            <p class="expert-param-desc">Factor de frenado de la tendencia. &phi;=1,0 → la tendencia se proyecta sin l&iacute;mite (igual que Holt simple); &phi;=0,80 → la tendencia se apaga a medio plazo y el forecast se estabiliza. Rango recomendado: 0,80–0,95.</p>
+          </div>
           <div style="font-size:11px;color:#5b6b7c;margin-top:6px;" id="expertMape">MAPE HW: <strong>&mdash;</strong></div>
-          <div style="margin-top:10px;"><button class="btn-auto" id="btnAutoCalibrate">Auto-calibrar HW</button><span id="autoCalResult" style="font-size:11px;color:#107e3e;margin-left:10px;"></span></div>
+          <div style="margin-top:10px;"><button class="btn-auto" id="btnAutoCalibrate">Auto-calibrar HW</button><span id="autoCalResult" style="font-size:11px;color:#107e3e;margin-left:10px;"></span>
+            <p class="expert-param-desc" style="margin-top:6px;">Prueba 48 combinaciones de &alpha;/&beta;/&gamma; con backtesting de 6 meses y selecciona la que minimiza el MAPE. Aplica autom&aacute;ticamente los mejores par&aacute;metros.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -522,6 +574,7 @@
       this._objectives = [];
       this._compareScenId = "";
       this._renameTargetId = null;
+      this._editingScenId = null;
       this._dateFrom = 0;
       this._dateTo = ALL_LABELS.length - 1;
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
@@ -566,11 +619,11 @@
         $("objName").value=""; $("objForm").classList.remove("open");
         self._renderObjectives(self._calcTotals()); self._showToast("Objetivo '"+name+"' añadido");
       });
-      $("kpiCmpSelect").addEventListener("change", function(e){ self._compareScenId=e.target.value; self._updateKpiComparison(self._calcTotals()); });
       $("btnSaveScenario").addEventListener("click", function(){
         var name=$("scenNameInput").value.trim()||("Escenario "+(self._scenarios.length+1));
         self._saveScenario(name,false); $("scenNameInput").value=""; self._renderScenarios(); self._recalculate();
       });
+      $("btnEditCancel").addEventListener("click", function(){ self._editingScenId=null; self._renderScenarios(self._calcTotals()); });
       $("pvmRefSelect").addEventListener("change", function(e){ self._pvmRefId=e.target.value; self._renderPvmBridge(self._calcTotals()); });
       $("btnToggleNewChannel").addEventListener("click", function(){ $("newChannelForm").classList.toggle("open"); });
       $("btnCreateChannel").addEventListener("click", function(){
@@ -613,7 +666,7 @@
         self._renderForecast();
       });
       $("btnCalendar").addEventListener("click", function(){ var o=$("calendarPanel").classList.toggle("open"); $("btnCalendar").textContent=o?"Ocultar":"Mostrar"; });
-      $("btnAddCampaign").addEventListener("click", function(){ self._campaignSlots.push({month:0,factor:1.1}); self._renderCampaignSlots(); });
+      $("btnAddCampaign").addEventListener("click", function(){ self._campaignSlots.push({id:"CP_"+Date.now(),name:"Nueva campaña",monthStart:0,monthEnd:1,pct:10}); self._renderCampaignSlots(); });
       $("btnExpert").addEventListener("click", function(){ var o=$("expertPanel").classList.toggle("open"); $("btnExpert").textContent=o?"Ocultar":"Mostrar"; if(o) self._updateExpertMape(); });
       ["hwAlpha","hwBeta","hwGamma"].forEach(function(id){
         $(id).addEventListener("input", function(e){ self._hwParams[id.replace("hw","").toLowerCase()]=parseFloat(e.target.value); $(id+"Val").textContent=parseFloat(e.target.value).toFixed(2).replace(".",","); self._updateExpertMape(); self._renderForecast(); });
@@ -766,40 +819,64 @@
         var dTtv=t.totTtv-ref.totals.totTtv;
         this._$("kpiTtvDelta").textContent="vs "+ref.name+": "+(dTtv>=0?"+":"")+fmt(dTtv,0)+" k€";
       }
-      this._renderScenarios(t); this._renderWaterfall(t); this._renderPvmBridge(t); this._renderObjectives(t); this._updateKpiComparison(t); this._debouncedForecast();
+      this._renderScenarios(t); this._renderWaterfall(t); this._renderPvmBridge(t); this._renderObjectives(t); this._renderKpiAllComparison(t); this._debouncedForecast();
     }
 
     _renderScenarios(curTotals) {
-      var self=this, t=curTotals||this._calcTotals(), chips=this._$("scenChips");
-      chips.innerHTML="";
-      this._scenarios.forEach(function(sc,idx){
-        var c=document.createElement("span"); c.className="scen-chip";
-        var updBtn='<button class="sc-upd" data-id="'+sc.id+'" title="Sobrescribir con estado actual">&#8679;</button>';
-        var renBtn='<button class="sc-ren" data-id="'+sc.id+'" title="Renombrar">&#9998;</button>';
-        var delBtn=idx===0?'':'<button class="sc-del" data-id="'+sc.id+'">&times;</button>';
-        c.innerHTML='<span>'+escHtml(sc.name)+'</span><button class="sc-load" data-id="'+sc.id+'">&#8635;</button>'+updBtn+renBtn+delBtn;
-        chips.appendChild(c);
-      });
-      chips.querySelectorAll(".sc-load").forEach(function(b){ b.addEventListener("click",function(){ self._loadScenario(b.dataset.id); }); });
-      chips.querySelectorAll(".sc-upd").forEach(function(b){ b.addEventListener("click",function(){
-        var sc=self._scenarios.find(function(s){return s.id===b.dataset.id;}); if(!sc)return;
-        sc.props=JSON.parse(JSON.stringify(self._props)); sc.channels=JSON.parse(JSON.stringify(self._channels)); sc.bus=JSON.parse(JSON.stringify(self._bus)); sc.totals=self._calcTotals();
-        self._showToast("Escenario '"+sc.name+"' actualizado"); self._renderScenarios(self._calcTotals());
-      }); });
-      chips.querySelectorAll(".sc-ren").forEach(function(b){ b.addEventListener("click",function(){
-        self._renameTargetId=b.dataset.id;
-        var sc=self._scenarios.find(function(s){return s.id===b.dataset.id;}); if(sc) self._$("scenRenInput").value=sc.name;
-        self._$("scenRenForm").classList.add("open");
-      }); });
-      chips.querySelectorAll(".sc-del").forEach(function(b){ b.addEventListener("click",function(){ self._deleteScenario(b.dataset.id); }); });
+      var self=this, t=curTotals||this._calcTotals();
+      var editBanner=this._$("scenEditBanner"), editName=this._$("scenEditName");
+      var editing=this._editingScenId?this._scenarios.find(function(s){return s.id===self._editingScenId;}):null;
+      if (editing&&editBanner){ editBanner.classList.add("show"); editName.textContent=editing.name; }
+      else if (editBanner) { editBanner.classList.remove("show"); }
       var sel=this._$("pvmRefSelect");
       if (sel) sel.innerHTML=this._scenarios.map(function(s){ return '<option value="'+s.id+'"'+(s.id===self._pvmRefId?' selected':'')+'>'+escHtml(s.name)+'</option>'; }).join("");
-      var kpiSel=this._$("kpiCmpSelect");
-      if (kpiSel) kpiSel.innerHTML='<option value="">— ninguno —</option>'+this._scenarios.map(function(s){ return '<option value="'+s.id+'"'+(s.id===self._compareScenId?' selected':'')+'>'+escHtml(s.name)+'</option>'; }).join("");
       var baseRef=this._scenarios.length?this._scenarios[0].totals:t;
-      var rows='<tr class="row-current"><td>&#9654; Actual</td><td>'+fmt(t.totTtv,0)+'</td><td>'+fmt(t.totNetSales,0)+'</td><td>'+fmt(t.totMc1,0)+'</td><td>'+(t.totTtv>0?fmt((t.totMc1/t.totTtv)*100,1):"0,0")+'%</td><td>'+fmt(t.totPax,0)+'k</td><td class="'+(t.totMc1>=baseRef.totMc1?'pos':'neg')+'">'+(t.totMc1>=baseRef.totMc1?'+':'')+fmt(t.totMc1-baseRef.totMc1,0)+' k&euro;</td></tr>';
-      this._scenarios.forEach(function(sc){ var st=sc.totals, diff=st.totMc1-baseRef.totMc1; rows+='<tr><td>'+escHtml(sc.name)+'</td><td>'+fmt(st.totTtv,0)+'</td><td>'+fmt(st.totNetSales,0)+'</td><td>'+fmt(st.totMc1,0)+'</td><td>'+(st.totTtv>0?fmt((st.totMc1/st.totTtv)*100,1):"0,0")+'%</td><td>'+fmt(st.totPax,0)+'k</td><td class="'+(diff>=0?'pos':'neg')+'">'+(diff>=0?'+':'')+fmt(diff,0)+' k&euro;</td></tr>'; });
-      this._$("scenCompareTable").innerHTML='<table class="data-table"><thead><tr><th>Escenario</th><th>TTV</th><th>Venta Neta</th><th>MC I</th><th>%</th><th>Pax</th><th>&Delta;MC I</th></tr></thead><tbody>'+rows+'</tbody></table>';
+      var thead='<thead><tr><th>Escenario</th><th style="text-align:right;">TTV</th><th style="text-align:right;">Venta Neta</th><th style="text-align:right;">MC I</th><th style="text-align:right;">%Mg</th><th style="text-align:right;">Pax</th><th style="text-align:right;">&Delta;MC I</th><th></th></tr></thead>';
+      var rows='<tr class="scen-current"><td>&#9654; Actual</td><td style="text-align:right;">'+fmt(t.totTtv,0)+'</td><td style="text-align:right;">'+fmt(t.totNetSales,0)+'</td><td style="text-align:right;">'+fmt(t.totMc1,0)+'</td><td style="text-align:right;">'+(t.totTtv>0?fmt((t.totMc1/t.totTtv)*100,1):"0,0")+'%</td><td style="text-align:right;">'+fmt(t.totPax,0)+'k</td><td style="text-align:right;" class="'+(t.totMc1>=baseRef.totMc1?'pos':'neg')+'">'+(t.totMc1>=baseRef.totMc1?'+':'')+fmt(t.totMc1-baseRef.totMc1,0)+'</td><td></td></tr>';
+      this._scenarios.forEach(function(sc,idx){
+        var st=sc.totals, diff=st.totMc1-baseRef.totMc1;
+        var isEditing=sc.id===self._editingScenId;
+        var updBtn='<button class="btn btn-ghost" data-id="'+sc.id+'" title="Actualizar snapshot con estado actual" style="font-size:10px;padding:2px 5px;">&#8679;</button>';
+        var renBtn='<button class="btn btn-ghost" data-id="'+sc.id+'" title="Renombrar" style="font-size:10px;padding:2px 5px;">&#9998;</button>';
+        var delBtn=idx===0?'':'<button class="btn-danger" data-id="'+sc.id+'" style="font-size:10px;padding:2px 5px;">&times;</button>';
+        rows+='<tr class="scen-row'+(isEditing?' scen-editing':'')+'" data-id="'+sc.id+'" title="Clic para cargar este escenario y editarlo" style="cursor:pointer;">'
+          +'<td>'+escHtml(sc.name)+'</td>'
+          +'<td style="text-align:right;">'+fmt(st.totTtv,0)+'</td>'
+          +'<td style="text-align:right;">'+fmt(st.totNetSales,0)+'</td>'
+          +'<td style="text-align:right;">'+fmt(st.totMc1,0)+'</td>'
+          +'<td style="text-align:right;">'+(st.totTtv>0?fmt((st.totMc1/st.totTtv)*100,1):"0,0")+'%</td>'
+          +'<td style="text-align:right;">'+fmt(st.totPax,0)+'k</td>'
+          +'<td style="text-align:right;" class="'+(diff>=0?'pos':'neg')+'">'+(diff>=0?'+':'')+fmt(diff,0)+'</td>'
+          +'<td><div class="scen-action-row">'+updBtn+renBtn+delBtn+'</div></td>'
+          +'</tr>';
+      });
+      var tableHtml='<table class="scen-table">'+thead+'<tbody>'+rows+'</tbody></table>';
+      this._$("scenCompareTable").innerHTML=tableHtml;
+      this._$("scenCompareTable").querySelectorAll("tr.scen-row").forEach(function(row){
+        row.addEventListener("click",function(e){
+          if(e.target.closest("button"))return;
+          var id=row.dataset.id; self._editingScenId=id; self._loadScenario(id);
+        });
+      });
+      this._$("scenCompareTable").querySelectorAll("button[title='Actualizar snapshot con estado actual']").forEach(function(b){
+        b.addEventListener("click",function(e){
+          e.stopPropagation();
+          var sc=self._scenarios.find(function(s){return s.id===b.dataset.id;}); if(!sc)return;
+          sc.props=JSON.parse(JSON.stringify(self._props)); sc.channels=JSON.parse(JSON.stringify(self._channels)); sc.bus=JSON.parse(JSON.stringify(self._bus)); sc.totals=self._calcTotals();
+          self._showToast("Escenario '"+sc.name+"' actualizado"); self._renderScenarios(self._calcTotals());
+        });
+      });
+      this._$("scenCompareTable").querySelectorAll("button[title='Renombrar']").forEach(function(b){
+        b.addEventListener("click",function(e){
+          e.stopPropagation();
+          self._renameTargetId=b.dataset.id;
+          var sc=self._scenarios.find(function(s){return s.id===b.dataset.id;}); if(sc) self._$("scenRenInput").value=sc.name;
+          self._$("scenRenForm").classList.add("open");
+        });
+      });
+      this._$("scenCompareTable").querySelectorAll("button.btn-danger").forEach(function(b){
+        b.addEventListener("click",function(e){ e.stopPropagation(); self._deleteScenario(b.dataset.id); });
+      });
     }
 
     _renderObjectives(t) {
@@ -822,16 +899,21 @@
       grid.querySelectorAll(".btn-danger[data-objid]").forEach(function(b){ b.addEventListener("click",function(){ self._objectives=self._objectives.filter(function(o){return o.id!==b.dataset.objid;}); self._renderObjectives(self._calcTotals()); }); });
     }
 
-    _updateKpiComparison(t) {
-      var sc=this._scenarios.find(function(s){return s.id===this._compareScenId;},this);
-      var fields=[{cmpId:"kpiTtvCmp",cur:t.totTtv,ref:sc?sc.totals.totTtv:null},{cmpId:"kpiNetCmp",cur:t.totNetSales,ref:sc?sc.totals.totNetSales:null},{cmpId:"kpiMc1Cmp",cur:t.totMc1,ref:sc?sc.totals.totMc1:null},{cmpId:"kpiPaxCmp",cur:t.totPax,ref:sc?sc.totals.totPax:null}];
-      fields.forEach(function(f){
-        var el=this._$(f.cmpId); if(!el)return;
-        if(!sc||f.ref==null){ el.textContent=""; el.className="kpi-delta"; return; }
-        var delta=f.cur-f.ref, pct=f.ref!==0?((delta/f.ref)*100):0, pos=delta>=0;
-        el.className="kpi-delta "+(pos?"pos":"neg");
-        el.textContent=(pos?"+":"")+fmt(delta,0)+" k ("+(pos?"+":"")+fmt(pct,1)+"%) vs "+sc.name;
-      },this);
+    _renderKpiAllComparison(t) {
+      var box=this._$("kpiAllCmpBox"), tbl=this._$("kpiAllCmp");
+      if (!box||!tbl) return;
+      if (!this._scenarios.length){ box.style.display="none"; return; }
+      box.style.display="block";
+      var metrics=[{key:"TTV",cur:t.totTtv,fn:function(s){return s.totals.totTtv;}},{key:"Venta Neta",cur:t.totNetSales,fn:function(s){return s.totals.totNetSales;}},{key:"MC I",cur:t.totMc1,fn:function(s){return s.totals.totMc1;}},{key:"Pax",cur:t.totPax,fn:function(s){return s.totals.totPax;}}];
+      var thead='<tr><th>M&eacute;trica</th>'+this._scenarios.map(function(s){return '<th>'+escHtml(s.name)+'</th>';}).join("")+'</tr>';
+      var rows=metrics.map(function(m){
+        var cells=this._scenarios.map(function(s){
+          var ref=m.fn(s), delta=m.cur-ref, pct=ref!==0?((delta/ref)*100):0, pos=delta>=0;
+          return '<td class="'+(pos?"pos":"neg")+'">'+(pos?"+":"")+fmt(delta,0)+'<br/><span style="font-size:9.5px;opacity:.8;">'+(pos?"+":"")+fmt(pct,1)+'%</span></td>';
+        },this).join("");
+        return '<tr><td>'+m.key+'</td>'+cells+'</tr>';
+      },this).join("");
+      tbl.innerHTML='<table><thead>'+thead+'</thead><tbody>'+rows+'</tbody></table>';
     }
 
     _debouncedForecast() { var self=this; clearTimeout(self._fcstTimer); self._fcstTimer=setTimeout(function(){ self._renderForecast(); },150); }
@@ -880,7 +962,12 @@
 
     _applyCalendarOverrides(fc) {
       var self=this, result=fc.slice();
-      this._campaignSlots.forEach(function(slot){ if(slot.month>=0&&slot.month<result.length) result[slot.month]*=slot.factor; });
+      this._campaignSlots.forEach(function(slot){
+        var factor=1+(Number(slot.pct)||0)/100;
+        var start=Math.max(0,Math.min(Number(slot.monthStart)||0,result.length-1));
+        var end=Math.max(start,Math.min(Number(slot.monthEnd)||start,result.length-1));
+        for(var m=start;m<=end;m++) result[m]*=factor;
+      });
       Object.keys(self._calendarOverrides).forEach(function(mKey){ var idx=parseInt(mKey,10); if(idx>=0&&idx<result.length) result[idx]*=self._calendarOverrides[mKey]; });
       return result;
     }
@@ -965,15 +1052,31 @@
 
     _renderCampaignSlots() {
       var self=this, container=this._$("campaignSlots"); container.innerHTML="";
+      var monthOpts=MONTH_NAMES.map(function(m,i){return '<option value="'+i+'">'+m+'</option>';}).join("");
+      var varOpts='<option value="ttv">TTV (ingresos)</option><option value="pax">Pasajeros</option><option value="asp">Tarifa ASP</option>';
       this._campaignSlots.forEach(function(slot,idx){
-        var row=document.createElement("div"); row.className="campaign-slot";
-        var opts=MONTH_NAMES.map(function(m,i){return '<option value="'+i+'"'+(i===slot.month?' selected':'')+'>'+m+'</option>';}).join("");
-        row.innerHTML='<select data-sidx="'+idx+'" class="cs-month">'+opts+'</select><input type="number" class="cs-pct" data-sidx="'+idx+'" value="'+Math.round((slot.factor-1)*100)+'" min="-30" max="30" step="1" style="width:70px;"/> %<button class="cs-del" data-sidx="'+idx+'">&times;</button>';
-        container.appendChild(row);
+        var card=document.createElement("div"); card.className="campaign-card";
+        var msOpts=MONTH_NAMES.map(function(m,i){return '<option value="'+i+'"'+(i===slot.monthStart?' selected':'')+'>'+m+'</option>';}).join("");
+        var meOpts=MONTH_NAMES.map(function(m,i){return '<option value="'+i+'"'+(i===slot.monthEnd?' selected':'')+'>'+m+'</option>';}).join("");
+        card.innerHTML='<div class="campaign-card-head">'
+          +'<strong>&#127930; '+escHtml(slot.name||"Nueva campaña")+'</strong>'
+          +'<button class="btn-danger cs-del" data-sidx="'+idx+'" style="font-size:11px;padding:2px 7px;">&times; Eliminar</button>'
+          +'</div>'
+          +'<div class="campaign-fields">'
+          +'<label>Nombre<input type="text" class="cs-name" data-sidx="'+idx+'" value="'+escHtml(slot.name||"")+'" placeholder="Ej: Semana Santa"/></label>'
+          +'<label>Variable<select class="cs-var" data-sidx="'+idx+'">'+varOpts+'</select></label>'
+          +'<label>Mes inicio<select class="cs-ms" data-sidx="'+idx+'">'+msOpts+'</select></label>'
+          +'<label>Mes fin<select class="cs-me" data-sidx="'+idx+'">'+meOpts+'</select></label>'
+          +'<label style="grid-column:1/-1;">Variaci&oacute;n (%)<input type="number" class="cs-pct" data-sidx="'+idx+'" value="'+slot.pct+'" min="-50" max="100" step="1" style="width:120px;"/> <small style="color:#6b7c8e;">Positivo = aumento, negativo = reducci&oacute;n</small></label>'
+          +'</div>';
+        container.appendChild(card);
       });
-      container.querySelectorAll(".cs-month").forEach(function(el){ el.addEventListener("change",function(){self._campaignSlots[Number(el.dataset.sidx)].month=Number(el.value);self._renderForecast();}); });
-      container.querySelectorAll(".cs-pct").forEach(function(el){ el.addEventListener("input",function(){self._campaignSlots[Number(el.dataset.sidx)].factor=1+Number(el.value)/100;self._renderForecast();}); });
-      container.querySelectorAll(".cs-del").forEach(function(el){ el.addEventListener("click",function(){self._campaignSlots.splice(Number(el.dataset.sidx),1);self._renderCampaignSlots();self._renderForecast();}); });
+      container.querySelectorAll(".cs-name").forEach(function(el){ el.addEventListener("input",function(){self._campaignSlots[Number(el.dataset.sidx)].name=el.value; self._renderCampaignSlots();}); });
+      container.querySelectorAll(".cs-var").forEach(function(el){ el.addEventListener("change",function(){self._campaignSlots[Number(el.dataset.sidx)].variable=el.value; self._renderForecast();}); });
+      container.querySelectorAll(".cs-ms").forEach(function(el){ el.addEventListener("change",function(){self._campaignSlots[Number(el.dataset.sidx)].monthStart=Number(el.value); self._renderForecast();}); });
+      container.querySelectorAll(".cs-me").forEach(function(el){ el.addEventListener("change",function(){self._campaignSlots[Number(el.dataset.sidx)].monthEnd=Number(el.value); self._renderForecast();}); });
+      container.querySelectorAll(".cs-pct").forEach(function(el){ el.addEventListener("input",function(){self._campaignSlots[Number(el.dataset.sidx)].pct=Number(el.value); self._renderForecast();}); });
+      container.querySelectorAll(".cs-del").forEach(function(el){ el.addEventListener("click",function(){self._campaignSlots.splice(Number(el.dataset.sidx),1); self._renderCampaignSlots(); self._renderForecast();}); });
     }
 
     _updateExpertMape() {
