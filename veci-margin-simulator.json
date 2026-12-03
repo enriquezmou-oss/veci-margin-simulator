@@ -1,6 +1,6 @@
 {
-  "id": "com.veci.margin.simulator_2.x",
-  "version": "2.0.0",
+  "id": "com.veci.margin.simulator",
+  "version": "1.9.0",
   "name": "VECI Commercial Margin & PxQ Simulator",
   "description": "Simulador comercial PxQ, mix digital vs oficina, cascada Waterfall, Forecast predictivo, PVM Bridge, Goal Seek y Modo Experto conectado a VECI_FIN_PNL.",
   "newInstancePrefix": "MarginSimulator",
@@ -11,7 +11,7 @@
   "webcomponents": [
     {
       "kind": "main",
-      "tag": "com-veci-margin-simulator-2-x",
+      "tag": "com-veci-margin-simulator",
       "url": "https://enriquezmou-oss.github.io/veci-margin-simulator/veci-margin-simulator.js",
       "integrity": "",
       "ignoreIntegrity": true

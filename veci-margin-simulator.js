@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "2.0.0";
+  var VERSION = "2.5.0";
 
   function fmt(n, d) {
     return n.toLocaleString("es-ES", {
@@ -1225,7 +1225,7 @@
     }
   }
 
-  if (!customElements.get("com-veci-margin-simulator-2-x")) {
-    customElements.define("com-veci-margin-simulator-2-x", VeciMarginSimulator);
+  if (!customElements.get("com-veci-margin-simulator")) {
+    customElements.define("com-veci-margin-simulator", VeciMarginSimulator);
   }
 })();
