@@ -1225,7 +1225,7 @@
     }
   }
 
-  if (!customElements.get("com-veci-margin-simulator")) {
-    customElements.define("com-veci-margin-simulator", VeciMarginSimulator);
+  if (!customElements.get("com-veci-margin-simulator-2-x")) {
+    customElements.define("com-veci-margin-simulator-2-x", VeciMarginSimulator);
   }
 })();
