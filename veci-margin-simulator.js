@@ -323,6 +323,25 @@
       .expert-param-desc { font-size:10.5px; color:#6b7c8e; font-style:italic; margin-top:-5px; margin-bottom:8px; padding-left:4px; }
       .expert-param-group { background:#f8fafc; border:1px solid #e6ecf2; border-radius:6px; padding:10px 12px; margin-bottom:10px; }
       .expert-param-group h4 { font-size:12px; font-weight:700; color:#0a2e5c; margin:0 0 8px; border-bottom:1px solid #d9e0e8; padding-bottom:5px; }
+      .joule-btn { background:linear-gradient(135deg,#7c3aed 0%,#06b6d4 100%); color:#fff; border:none; border-radius:7px; padding:5px 11px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; letter-spacing:0.3px; transition:opacity 0.15s,transform 0.1s; }
+      .joule-btn:hover { opacity:0.88; transform:scale(1.03); }
+      .joule-diamond { font-size:15px; line-height:1; }
+      .joule-panel { position:absolute; top:54px; right:16px; width:340px; background:#fff; border:1px solid #c5d0db; border-radius:12px; box-shadow:0 10px 36px rgba(10,46,92,0.2); display:flex; flex-direction:column; z-index:9999; overflow:hidden; }
+      .joule-panel.j-hidden { display:none; }
+      .joule-header { background:linear-gradient(135deg,#7c3aed 0%,#06b6d4 100%); color:#fff; padding:11px 14px; display:flex; justify-content:space-between; align-items:center; }
+      .joule-header-title { font-size:13px; font-weight:700; display:flex; align-items:center; gap:7px; }
+      .joule-close-btn { background:rgba(255,255,255,0.18); border:none; color:#fff; font-size:14px; cursor:pointer; border-radius:5px; width:24px; height:24px; display:flex; align-items:center; justify-content:center; }
+      .joule-close-btn:hover { background:rgba(255,255,255,0.32); }
+      .joule-history { overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:7px; min-height:60px; max-height:330px; }
+      .joule-msg { max-width:90%; padding:8px 11px; border-radius:10px; font-size:11.5px; line-height:1.52; }
+      .joule-msg-user { align-self:flex-end; background:#0070f2; color:#fff; border-bottom-right-radius:3px; }
+      .joule-msg-bot  { align-self:flex-start; background:#f0f4f8; color:#1d2d3e; border-bottom-left-radius:3px; }
+      .joule-msg-bot strong { color:#0a2e5c; }
+      .joule-input-row { display:flex; padding:9px 12px; gap:7px; border-top:1px solid #eef2f6; background:#fafbfc; }
+      .joule-input { flex:1; padding:7px 10px; border:1px solid #b0bec5; border-radius:7px; font-size:12px; outline:none; font-family:inherit; }
+      .joule-input:focus { border-color:#7c3aed; box-shadow:0 0 0 2px rgba(124,58,237,0.12); }
+      .joule-send-btn { background:linear-gradient(135deg,#7c3aed,#06b6d4); color:#fff; border:none; border-radius:7px; padding:7px 12px; font-size:14px; cursor:pointer; }
+      .joule-send-btn:hover { opacity:0.88; }
     </style>
 
     <div class="sap-shell">
@@ -335,6 +354,7 @@
           </div>
         </div>
         <div class="sap-shell-right">
+          <button class="joule-btn" id="btnJoule"><span class="joule-diamond">&#9670;</span> Joule</button>
           <button class="btn-help" id="btnHelp" title="Ayuda — c&oacute;mo usar este widget">?</button>
           <button class="btn btn-reset" id="btnReset">Restaurar Base</button>
           <button class="btn btn-sync" id="btnSync">Sincronizar VECI_FIN_PNL</button>
@@ -343,6 +363,18 @@
       <div class="sap-subbar">
         <span class="sap-subbar-title">Escenarios Din&aacute;micos &middot; Multicanal &middot; Nuevas BUs &middot; Forecast Predictivo</span>
         <span class="sap-version-badge" id="vBadge">v3.0.0</span>
+      </div>
+    </div>
+
+    <div class="joule-panel j-hidden" id="joulePanel">
+      <div class="joule-header">
+        <div class="joule-header-title"><span style="font-size:18px;line-height:1;">&#9670;</span> Joule &mdash; Asistente IA</div>
+        <button class="joule-close-btn" id="jouleClose">&#10005;</button>
+      </div>
+      <div class="joule-history" id="jouleHistory"></div>
+      <div class="joule-input-row">
+        <input type="text" class="joule-input" id="jouleInput" placeholder="Pregunta o da una orden&hellip;"/>
+        <button class="joule-send-btn" id="jouleSend">&#9658;</button>
       </div>
     </div>
 
@@ -577,6 +609,7 @@
       this._editingScenId = null;
       this._dateFrom = 0;
       this._dateTo = ALL_LABELS.length - 1;
+      this._jouleHistory = [{text:'&#9670; Hola, soy <strong>Joule</strong>. Puedo responder preguntas sobre el portfolio y ejecutar acciones directamente en el simulador.<br/>Escribe <strong>ayuda</strong> para ver todo lo que puedo hacer.',role:"bot"}];
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
       this._shadowRoot.getElementById("vBadge").textContent = "v" + VERSION;
       this._initDateSelectors();
@@ -608,6 +641,10 @@
         self._renderAll(); self._showToast("Restaurado a Budget Base"); self._dispatch("onChange");
       });
       $("btnSync").addEventListener("click", function(){ self._showToast("Sincronizando con VECI_FIN_PNL..."); self._dispatch("onSyncToSac"); });
+      $("btnJoule").addEventListener("click", function(){ var p=$("joulePanel"); p.classList.toggle("j-hidden"); if(!p.classList.contains("j-hidden")){ self._jouleRender(); $("jouleInput").focus(); } });
+      $("jouleClose").addEventListener("click", function(){ $("joulePanel").classList.add("j-hidden"); });
+      $("jouleSend").addEventListener("click", function(){ self._jouleSubmit(); });
+      $("jouleInput").addEventListener("keydown", function(e){ if(e.key==="Enter") self._jouleSubmit(); });
       $("btnHelp").addEventListener("click", function(){ $("helpOverlay").classList.add("open"); });
       $("btnHelpClose").addEventListener("click", function(){ $("helpOverlay").classList.remove("open"); });
       $("helpOverlay").addEventListener("click", function(e){ if(e.target===$("helpOverlay")) $("helpOverlay").classList.remove("open"); });
@@ -685,6 +722,147 @@
         self._renameTargetId=null; $("scenRenForm").classList.remove("open"); self._renderScenarios(self._calcTotals());
       });
       $("btnRenCancel").addEventListener("click", function(){ self._renameTargetId=null; $("scenRenForm").classList.remove("open"); });
+    }
+
+    _jouleSubmit() {
+      var inp=this._$("jouleInput"), msg=inp.value.trim(); if(!msg)return;
+      inp.value="";
+      this._jouleHistory.push({text:escHtml(msg),role:"user"});
+      this._jouleRender();
+      this._jouleProcess(msg);
+    }
+
+    _jouleRender() {
+      var box=this._$("jouleHistory"); if(!box)return;
+      box.innerHTML=this._jouleHistory.map(function(m){ return '<div class="joule-msg joule-msg-'+m.role+'">'+m.text+'</div>'; }).join("");
+      box.scrollTop=box.scrollHeight;
+    }
+
+    _jouleProcess(msg) {
+      var self=this, t=this._calcTotals(), m=msg.toLowerCase().trim();
+      var respond=function(html){ self._jouleHistory.push({text:html,role:"bot"}); self._jouleRender(); };
+
+      if(/ayuda|help|qu[eé] (puedes|sabes|haces)|comandos/.test(m)){
+        respond('&#9670; <strong>Consultas</strong><br/>• "Resumen del portfolio"<br/>• "¿Cuál es el MC I / TTV / forecast?"<br/>• "¿Cuál es la mejor BU?"<br/>• "Lista los escenarios"<br/><br/>&#9670; <strong>Acciones</strong><br/>• <em>Guarda escenario como Plan A</em><br/>• <em>Carga el escenario Budget Base</em><br/>• <em>Inflación al 3%</em><br/>• <em>Comisión al 4%</em><br/>• <em>Pass-through al 60%</em><br/>• <em>Crea una BU llamada MICE con 30 pax y 1200€</em><br/>• <em>Crea campaña Semana Santa mar-abr +20%</em><br/>• <em>Añade objetivo MC I 5000</em>');
+        return;
+      }
+
+      if(/resumen|summary|situaci[oó]n|estado\s+actual/.test(m)){
+        var bestBu=null,bestMc=-Infinity;
+        t.perBu.forEach(function(b){if(b.mc1>bestMc){bestMc=b.mc1;bestBu=b;}});
+        respond('<strong>Resumen del portfolio actual:</strong><br/>'
+          +'• TTV Bruto: <strong>'+fmt(t.totTtv,0)+' k€</strong><br/>'
+          +'• Venta Neta: <strong>'+fmt(t.totNetSales,0)+' k€</strong><br/>'
+          +'• MC I: <strong>'+fmt(t.totMc1,0)+' k€</strong> ('+(t.totTtv>0?fmt((t.totMc1/t.totTtv)*100,1):"0,0")+'% sobre TTV)<br/>'
+          +'• Pax totales: <strong>'+fmt(t.totPax,0)+' k</strong><br/>'
+          +'• Mejor BU: <strong>'+(bestBu?escHtml(bestBu.id):'—')+'</strong>'+(bestBu?' — '+fmt(bestBu.mc1,0)+' k€ MC I':'')+' <br/>'
+          +'• Escenarios guardados: <strong>'+this._scenarios.length+'</strong>');
+        return;
+      }
+
+      if(/\bmc.?i\b|margen.*contribu/.test(m)){
+        respond('MC I total: <strong>'+fmt(t.totMc1,0)+' k€</strong> ('+(t.totTtv>0?fmt((t.totMc1/t.totTtv)*100,1):"0,0")+'% sobre TTV)');
+        return;
+      }
+      if(/\bttv\b|ingresos|facturaci[oó]n/.test(m)){
+        respond('TTV Bruto: <strong>'+fmt(t.totTtv,0)+' k€</strong> · Venta Neta: <strong>'+fmt(t.totNetSales,0)+' k€</strong>');
+        return;
+      }
+      if(/\bpax\b|pasajeros|reservas/.test(m)){
+        respond('Pasajeros totales: <strong>'+fmt(t.totPax,0)+' k pax</strong>');
+        return;
+      }
+      if(/(mejor|top|l[ií]der|mayor).*(bu|unidad)|(bu|unidad).*(mejor|top)/.test(m)){
+        var sorted=t.perBu.slice().sort(function(a,b){return b.mc1-a.mc1;});
+        respond('<strong>Ranking BUs por MC I:</strong><br/>'+sorted.map(function(b,i){return (i+1)+'. <strong>'+escHtml(b.id)+'</strong>: '+fmt(b.mc1,0)+' k€ ('+(t.totMc1>0?fmt((b.mc1/t.totMc1)*100,1):"0")+'%)';}).join('<br/>'));
+        return;
+      }
+      if(/forecast|predicci[oó]n|proyecci[oó]n/.test(m)){
+        respond('Mejor algoritmo activo: <strong>'+this._bestAlgo.toUpperCase()+'</strong>. El forecast se calcula sobre los 24 meses históricos de TTV escalados al portfolio actual. Consulta el gráfico de forecast para los valores mensuales proyectados.');
+        return;
+      }
+      if(/escenarios?/.test(m)&&!/guarda|carga|crea|nuevo/.test(m)){
+        if(!this._scenarios.length){respond('No hay escenarios guardados aún.');return;}
+        respond('<strong>Escenarios guardados ('+this._scenarios.length+'):</strong><br/>'+this._scenarios.map(function(s,i){return (i+1)+'. <strong>'+escHtml(s.name)+'</strong> — MC I: '+fmt(s.totals.totMc1,0)+' k€';}).join('<br/>'));
+        return;
+      }
+
+      var mGrd=msg.match(/(?:guarda|salva|crea)\s+(?:un\s+)?(?:nuevo\s+)?escenario\s+(?:como\s+)?["']?(.+?)["']?\s*$/i);
+      if(mGrd){
+        var gName=mGrd[1].trim();
+        this._saveScenario(gName,false); this._renderScenarios(); this._recalculate();
+        respond('&#10003; Escenario <strong>"'+escHtml(gName)+'"</strong> guardado con el estado actual.');
+        return;
+      }
+
+      var mLd=msg.match(/(?:carga|activa|usa)\s+(?:el\s+)?(?:escenario\s+)?["']?(.+?)["']?\s*$/i);
+      if(mLd&&/carga|activa|usa/.test(m)){
+        var lSearch=mLd[1].trim().toLowerCase();
+        var lFound=this._scenarios.find(function(s){return s.name.toLowerCase().indexOf(lSearch)!==-1;});
+        if(lFound){this._loadScenario(lFound.id); respond('&#10003; Escenario <strong>"'+escHtml(lFound.name)+'"</strong> cargado.');}
+        else respond('No encontré escenario con "'+escHtml(mLd[1])+'". Disponibles: '+this._scenarios.map(function(s){return s.name;}).join(', '));
+        return;
+      }
+
+      var mInfl=m.match(/inflaci[oó]n\s+(?:a(?:l)?\s+)?(-?\d+(?:[.,]\d+)?)\s*%?/);
+      if(mInfl){
+        var pInfl=parseFloat(mInfl[1].replace(",","."));
+        this._props.cogsInflation=pInfl/100; this._$("cogsInflationInput").value=pInfl.toFixed(1); this._recalculate();
+        respond('&#10003; Inflación COGS ajustada a <strong>'+fmt(pInfl,1)+'%</strong>.');
+        return;
+      }
+      var mComm=m.match(/comisi[oó]n\s+(?:a(?:l)?\s+)?(-?\d+(?:[.,]\d+)?)\s*%?/);
+      if(mComm){
+        var pComm=parseFloat(mComm[1].replace(",","."));
+        this._props.commRate=pComm/100; this._$("commRateInput").value=pComm.toFixed(1); this._recalculate();
+        respond('&#10003; Comisión variable ajustada a <strong>'+fmt(pComm,1)+'%</strong>.');
+        return;
+      }
+      var mPT=m.match(/pass.?through\s+(?:a(?:l)?\s+)?(\d+(?:[.,]\d+)?)\s*%?/);
+      if(mPT){
+        var pPT=parseFloat(mPT[1].replace(",","."));
+        this._props.passThrough=pPT/100; this._$("passThroughInput").value=Math.round(pPT); this._recalculate();
+        respond('&#10003; Pass-Through ajustado a <strong>'+fmt(pPT,0)+'%</strong>.');
+        return;
+      }
+
+      var mBu=msg.match(/(?:crea|nueva|a[ñn]ade)\s+(?:una?\s+)?(?:nueva?\s+)?bu\s+(?:llamada?\s+)?["']?([^0-9"',\n]+?)["']?\s+(?:con\s+)?(\d+)\s*(?:k\s*)?pax\s*(?:y\s*)?(\d+)/i);
+      if(mBu){
+        var buNm=mBu[1].trim(), buPax=parseInt(mBu[2],10), buAsp=parseInt(mBu[3],10);
+        var buId2="BU"+(this._nextBuNum++), mix2={};
+        var eq2=Math.floor(100/this._channels.length);
+        this._channels.forEach(function(c,i){mix2[c.id]=i===0?(100-eq2*(self._channels.length-1)):eq2;});
+        this._bus.push({id:buId2,name:buNm,active:true,core:false,paxK:buPax,maxPaxK:Math.max(200,Math.round(buPax*2.5)),asp:buAsp,maxAsp:Math.max(1500,Math.round(buAsp*2)),channelMix:mix2});
+        this._renderAll();
+        respond('&#10003; BU <strong>"'+escHtml(buNm)+'"</strong> creada ('+buId2+') — '+buPax+'k pax · '+buAsp+'€ ASP.');
+        return;
+      }
+
+      var mCamp=msg.match(/(?:crea|nueva|a[ñn]ade)\s+campa[ñn]a\s+["']?([^"',\n]+?)["']?\s+(\w{3})\w*\s*[-a]\s*(\w{3})\w*\s*([+-]?\d+)\s*%/i);
+      if(mCamp){
+        var cNm=mCamp[1].trim();
+        var cMs=MONTH_NAMES.indexOf(mCamp[2].charAt(0).toUpperCase()+mCamp[2].slice(1,3).toLowerCase());
+        var cMe=MONTH_NAMES.indexOf(mCamp[3].charAt(0).toUpperCase()+mCamp[3].slice(1,3).toLowerCase());
+        if(cMs<0)cMs=0; if(cMe<0)cMe=cMs;
+        var cPct=parseInt(mCamp[4],10);
+        this._campaignSlots.push({id:"CP_"+Date.now(),name:cNm,monthStart:cMs,monthEnd:cMe,pct:cPct});
+        this._renderCampaignSlots(); this._renderForecast();
+        respond('&#10003; Campaña <strong>"'+escHtml(cNm)+'"</strong>: '+MONTH_NAMES[cMs]+'–'+MONTH_NAMES[cMe]+' · '+(cPct>0?'+':'')+cPct+'%.');
+        return;
+      }
+
+      var mObj=msg.match(/(?:a[ñn]ade|nuevo|crea)\s+objetivo\s+(?:de\s+)?([^0-9\n]+?)\s+(?:de\s+)?(\d[\d.]*)/i);
+      if(mObj){
+        var oRaw=mObj[1].trim().toLowerCase();
+        var oMet=/mc.?i|margen/.test(oRaw)?"mc1":/ttv|ingreso/.test(oRaw)?"ttv":"pax";
+        var oLbl={mc1:"MC I",ttv:"TTV",pax:"Pax"}[oMet], oVal=parseFloat(mObj[2]);
+        this._objectives.push({id:"OBJ_"+Date.now(),name:oLbl+" obj.",metric:oMet,target:oVal});
+        this._renderObjectives(this._calcTotals());
+        respond('&#10003; Objetivo añadido: <strong>'+oLbl+' ≥ '+fmt(oVal,0)+'</strong>.');
+        return;
+      }
+
+      respond('No he entendido esa consulta. Prueba con:<br/>• <em>"Resumen"</em> — estado actual<br/>• <em>"¿Cuál es el MC I?"</em><br/>• <em>"Guarda escenario como Plan B"</em><br/>• <em>"Inflación al 3%"</em><br/>O escribe <em>"ayuda"</em> para ver todos los comandos.');
     }
 
     _initDateSelectors() {
