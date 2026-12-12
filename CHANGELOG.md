@@ -7,7 +7,33 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
-## [3.2.0] — Diciembre 2026
+## [3.3.0] — Diciembre 2026
+
+### Añadido
+
+#### 1. Joule — Asistente IA integrado
+- Botón ◆ **Joule** en el Shell Bar (gradiente violeta → cyan) abre un panel de chat flotante.
+- Saludo de bienvenida automático al abrir el panel.
+
+#### Consultas que responde
+- `"Resumen"` — TTV, Venta Neta, MC I, Pax, mejor BU y nº de escenarios guardados.
+- `"¿Cuál es el MC I / TTV / Pax?"` — valor actual del KPI solicitado.
+- `"¿Cuál es la mejor BU?"` — ranking de BUs por MC I con porcentaje de aportación.
+- `"Lista los escenarios"` — nombre y MC I de cada escenario guardado.
+- `"¿Cuál es el forecast?"` — algoritmo activo y contexto del cálculo.
+
+#### Acciones que ejecuta directamente
+- `"Guarda escenario como Plan B"` — snapshot del estado actual.
+- `"Carga el escenario Budget Base"` — recarga sliders al escenario encontrado por nombre.
+- `"Inflación al 3%"` / `"Comisión al 4%"` / `"Pass-through al 60%"` — actualiza parámetros globales al instante.
+- `"Crea una BU llamada MICE con 30 pax y 1200€"` — añade nueva BU al grid.
+- `"Crea campaña Semana Santa mar-abr +20%"` — nuevo slot de campaña con rango de meses y % variación.
+- `"Añade objetivo MC I 5000"` — nueva tarjeta de objetivo con semáforo.
+- `"Ayuda"` — lista todos los comandos disponibles.
+
+---
+
+
 
 ### Añadido
 
