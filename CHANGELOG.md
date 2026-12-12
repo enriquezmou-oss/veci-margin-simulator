@@ -7,6 +7,27 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.4.0] — Diciembre 2026
+
+### Corregido / Limpieza
+
+#### 1. Bugs corregidos
+- **Focus loss en Campañas:** el input "Nombre" de cada campaña re-renderizaba el panel en cada pulsación de tecla, perdiendo el foco. Corregido: el nombre se actualiza en el modelo al escribir y el panel se re-renderiza solo al perder el foco (`blur`).
+- **Banner de edición persistente tras Restaurar Base:** al pulsar "Restaurar Base" el banner amarillo de "Editando escenario" seguía visible. Corregido: `_editingScenId` se limpia en el handler de reset.
+- **Texto de ayuda obsoleto:** la sección "KPIs y comparativa" de la guía describía el selector "Comparar KPIs con:" eliminado en v3.2.0. Actualizado para describir la nueva tabla comparativa multi-escenario.
+
+#### 2. CSS muerto eliminado
+- Clases `.scen-chips`, `.scen-chip`, `.scen-chip button`, `.sc-load`, `.sc-del` (antiguo sistema de chips, sustituido por tabla en v3.2.0).
+- Regla `.data-table tr.row-current td` (clase nunca asignada en el HTML actual).
+- Clases `.zoom-row`, `.btn-zoom`, `.btn-zoom.active` (antigua barra de presets de zoom, sustituida por selectores Desde/Hasta en v3.1.0).
+- Clases `.kpi-compare-bar`, `.kpi-delta`, `.kpi-delta.pos`, `.kpi-delta.neg` (antiguo comparador de KPI individual, sustituido por tabla multi-escenario en v3.2.0).
+- Clases `.campaign-slot`, `.campaign-slot select/input` (antiguo layout de campaña, sustituido por `.campaign-card` en v3.2.0).
+
+#### 3. Estado muerto eliminado
+- Variable `_compareScenId` del constructor (nunca se leía ni actualizaba desde v3.2.0).
+
+---
+
 ## [3.3.0] — Diciembre 2026
 
 ### Añadido
@@ -33,7 +54,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
-
+## [3.2.0] — Diciembre 2026
 
 ### Añadido
 

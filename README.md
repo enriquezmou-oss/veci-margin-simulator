@@ -1,12 +1,24 @@
 # VECI Commercial Margin & P×Q Simulator
 
-**SAP Analytics Cloud Custom Widget — v3.3.0**
+**SAP Analytics Cloud Custom Widget — v3.4.0**
 
 Simulador interactivo de rentabilidad comercial para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_FIN_PNL` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real el volumen, tarifas y mix de canales de cada unidad de negocio, comparar múltiples escenarios y ver al instante su impacto en TTV Bruto, Venta Neta y Margen de Contribución I — más forecast predictivo con 5 algoritmos, PVM Bridge ampliado, Goal Seek y asistente Joule.
 
 > **Cambio de ID en v3.0.0:** Widget ID y Custom Element Tag completamente nuevos para cortar de raíz los conflictos de caché SAC. Registrar como widget nuevo, **no actualizar** el anterior.
 
 ---
+
+## Novedades v3.4.0
+
+| Tipo | Detalle |
+|---|---|
+| **Bug: focus en campañas** | El nombre de campaña perdía el foco al escribir porque re-renderizaba en cada tecla. Corregido. |
+| **Bug: banner de edición** | Restaurar Base no limpiaba el banner amarillo "Editando escenario". Corregido. |
+| **Bug: ayuda obsoleta** | Texto de ayuda KPIs describía el selector v3.1 eliminado en v3.2. Actualizado. |
+| **Limpieza CSS** | Eliminadas 13 clases CSS muertas de versiones anteriores (chips, zoom, kpi-delta, campaign-slot…). |
+| **Limpieza JS** | Eliminado estado muerto `_compareScenId` del constructor. |
+
+
 
 ## Novedades v3.3.0
 

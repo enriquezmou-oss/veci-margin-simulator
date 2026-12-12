@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.3.0";
+  var VERSION = "3.4.0";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -193,15 +193,9 @@
       .param-input { width:62px; padding:3px 7px; border:1px solid #b0bec5; border-radius:5px; font-weight:700; text-align:right; color:#0a2e5c; }
       .scen-controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
       .scen-controls input { padding:5px 9px; border:1px solid #b0bec5; border-radius:5px; font-size:12px; min-width:190px; }
-      .scen-chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
-      .scen-chip { display:inline-flex; align-items:center; gap:6px; background:#f0f6ff; border:1px solid #bfd7f5; color:#0a2e5c; border-radius:16px; padding:4px 10px; font-size:11px; font-weight:600; }
-      .scen-chip button { border:none; background:none; cursor:pointer; font-size:11px; font-weight:700; padding:0 2px; }
-      .scen-chip .sc-load { color:#0070f2; }
-      .scen-chip .sc-del  { color:#bb0000; }
       .data-table { width:100%; border-collapse:collapse; font-size:11.5px; margin-top:6px; }
       .data-table th { background:#f0f4f8; text-align:left; padding:6px 9px; font-weight:700; color:#3b4a5c; border-bottom:2px solid #d9e0e8; }
       .data-table td { padding:6px 9px; border-bottom:1px solid #eef2f6; }
-      .data-table tr.row-current td { background:#f4f9ff; font-weight:700; }
       .pos { color:#107e3e; font-weight:700; }
       .neg { color:#bb0000; font-weight:700; }
       .inline-form { display:none; background:#f8fafc; border:1px solid #d9e0e8; border-radius:7px; padding:10px 12px; margin-top:8px; gap:10px; flex-wrap:wrap; align-items:flex-end; }
@@ -241,9 +235,6 @@
       .algo-chip { display:flex; align-items:center; gap:5px; padding:5px 10px; border-radius:16px; border:1.5px solid; cursor:pointer; font-size:11px; font-weight:600; opacity:0.5; }
       .algo-chip.active { opacity:1; }
       .algo-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
-      .zoom-row { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:8px; }
-      .btn-zoom { padding:4px 10px; border:1px solid #c5d0db; border-radius:4px; background:#f8fafc; font-size:11px; cursor:pointer; }
-      .btn-zoom.active { background:#0070f2; color:#fff; border-color:#0070f2; }
       .best-badge { background:#107e3e; color:#fff; font-size:9.5px; font-weight:700; padding:2px 7px; border-radius:10px; margin-left:6px; }
       .collapse-btn { background:none; border:1px solid #c5d0db; border-radius:4px; padding:3px 10px; font-size:11px; cursor:pointer; color:#3b4a5c; }
       .expert-panel, .calendar-panel { display:none; padding-top:12px; border-top:1px solid #eef2f6; margin-top:10px; }
@@ -256,8 +247,6 @@
       .goal-row input, .goal-row select { padding:5px 8px; border:1px solid #b0bec5; border-radius:5px; font-size:12px; }
       .goal-result { background:#e8f2ff; border:1px solid #c0d8f5; border-radius:6px; padding:8px 12px; font-size:12px; color:#0a2e5c; font-weight:600; margin-top:8px; display:none; }
       .goal-result.show { display:block; }
-      .campaign-slot { display:flex; gap:8px; align-items:center; margin-bottom:6px; font-size:11.5px; }
-      .campaign-slot select, .campaign-slot input { padding:4px 7px; border:1px solid #b0bec5; border-radius:4px; font-size:11.5px; }
       .decomp-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
       .toggle-btn { padding:4px 12px; border:1px solid #c5d0db; border-radius:12px; background:#f8fafc; font-size:11px; cursor:pointer; font-weight:600; }
       .toggle-btn.active { background:#0070f2; color:#fff; border-color:#0070f2; }
@@ -276,10 +265,6 @@
       .help-section h3 { font-size:12.5px; color:#005BD3; font-weight:700; margin:0 0 6px; }
       .help-section p, .help-section li { font-size:11.5px; color:#3b4a5c; margin:0 0 4px; line-height:1.6; }
       .help-section ul { padding-left:18px; margin:4px 0; }
-      .kpi-compare-bar { display:flex; align-items:center; gap:8px; padding:5px 14px; background:#f0f4f8; border-radius:6px; margin-bottom:8px; font-size:11px; font-weight:600; color:#3b4a5c; border:1px solid #d9e0e8; }
-      .kpi-delta { font-size:10.5px; margin-top:3px; font-weight:700; }
-      .kpi-delta.pos { color:#107e3e; }
-      .kpi-delta.neg { color:#bb0000; }
       .date-nav-bar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:8px; padding:5px 0; font-size:11.5px; }
       .date-nav-bar label { font-weight:600; color:#3b4a5c; display:flex; align-items:center; gap:5px; }
       .date-nav-bar select { padding:3px 8px; border:1px solid #b0bec5; border-radius:4px; font-size:11.5px; background:#fff; }
@@ -565,7 +550,7 @@
         <h2>Gu&iacute;a de uso &mdash; Simulador Comercial P&times;Q &amp; Margen <button class="btn btn-ghost" id="btnHelpClose" style="font-size:12px;padding:4px 12px;">&times; Cerrar</button></h2>
         <div class="help-section"><h3>&#127919; Objetivos Comerciales</h3><p>Define KPIs objetivo con nombre y valor. El sem&aacute;foro indica el cumplimiento: verde ≥ 90%, &aacute;mbar 70-90%, rojo &lt; 70%. Pulsa <strong>+ Nuevo objetivo</strong> para a&ntilde;adir m&eacute;tricas personalizadas (MC I, TTV, Pax).</p></div>
         <div class="help-section"><h3>&#128203; Escenarios</h3><ul><li><strong>+ Guardar:</strong> captura el estado actual con un nombre libre.</li><li><strong>&#8635; Cargar:</strong> restaura los sliders y par&aacute;metros de ese snapshot.</li><li><strong>&#8679; Actualizar:</strong> sobreescribe el snapshot con el estado actual (si lo has modificado).</li><li><strong>&#9998; Renombrar:</strong> cambia el nombre sin tocar los datos guardados.</li><li><strong>&times;:</strong> elimina el escenario (el primero, Budget Base, es permanente).</li></ul><p>La tabla de comparativa muestra TTV, Venta Neta, MC I, % Margen, Pax y &Delta;MC I de cada escenario.</p></div>
-        <div class="help-section"><h3>&#128200; KPIs y comparativa</h3><p>Selecciona un escenario en <strong>Comparar KPIs con:</strong> para ver en cada tarjeta KPI la diferencia absoluta y porcentual respecto a ese escenario de referencia.</p></div>
+        <div class="help-section"><h3>&#128200; KPIs y comparativa</h3><p>La tabla <strong>Comparativa vs todos los escenarios</strong> se muestra autom&aacute;ticamente cuando hay escenarios guardados. Muestra el delta absoluto y porcentual del estado actual vs cada escenario: verde = mejora, rojo = deterioro.</p></div>
         <div class="help-section"><h3>&#128256; Par&aacute;metros Globales</h3><ul><li><strong>Inflaci&oacute;n COGS:</strong> sube el coste de proveedores (impacta en Venta Neta y MC I).</li><li><strong>Pass-Through:</strong> fracción de la subida de COGS que se traslada a tarifa.</li><li><strong>Comisi&oacute;n Variable:</strong> porcentaje sobre TTV que va a comisiones de agencia.</li></ul></div>
         <div class="help-section"><h3>&#127970; Unidades de Negocio</h3><p>Cada BU tiene sliders de <strong>Pax</strong> (volumen en miles) y <strong>ASP</strong> (tarifa media en €). El mix de canales se auto-normaliza al 100%. Activa o desactiva BUs con el checkbox. A&ntilde;ade nuevas BUs con el bot&oacute;n <strong>+ Nueva BU</strong>.</p></div>
         <div class="help-section"><h3>&#128256; Canales</h3><p>Edita el <strong>Take-Rate</strong> de cada canal (% que retiene VECI del TTV). El Take-Rate efectivo de cada BU es el promedio ponderado por su mix. A&ntilde;ade canales personalizados con <strong>+ Nuevo Canal</strong>.</p></div>
@@ -604,7 +589,6 @@
       this._bestAlgo = "hw";
       this._lastGoalSolution = null;
       this._objectives = [];
-      this._compareScenId = "";
       this._renameTargetId = null;
       this._editingScenId = null;
       this._dateFrom = 0;
@@ -637,6 +621,7 @@
         self._props={cogsInflation:0,passThrough:0.5,commRate:0.035};
         self._channels=JSON.parse(JSON.stringify(DEFAULT_CHANNELS));
         self._bus=JSON.parse(JSON.stringify(DEFAULT_BUS));
+        self._editingScenId=null;
         $("cogsInflationInput").value="0"; $("passThroughInput").value="50"; $("commRateInput").value="3.5";
         self._renderAll(); self._showToast("Restaurado a Budget Base"); self._dispatch("onChange");
       });
@@ -1273,7 +1258,7 @@
           +'</div>';
         container.appendChild(card);
       });
-      container.querySelectorAll(".cs-name").forEach(function(el){ el.addEventListener("input",function(){self._campaignSlots[Number(el.dataset.sidx)].name=el.value; self._renderCampaignSlots();}); });
+      container.querySelectorAll(".cs-name").forEach(function(el){ el.addEventListener("input",function(){self._campaignSlots[Number(el.dataset.sidx)].name=el.value;}); el.addEventListener("blur",function(){self._renderCampaignSlots();}); });
       container.querySelectorAll(".cs-var").forEach(function(el){ el.addEventListener("change",function(){self._campaignSlots[Number(el.dataset.sidx)].variable=el.value; self._renderForecast();}); });
       container.querySelectorAll(".cs-ms").forEach(function(el){ el.addEventListener("change",function(){self._campaignSlots[Number(el.dataset.sidx)].monthStart=Number(el.value); self._renderForecast();}); });
       container.querySelectorAll(".cs-me").forEach(function(el){ el.addEventListener("change",function(){self._campaignSlots[Number(el.dataset.sidx)].monthEnd=Number(el.value); self._renderForecast();}); });
