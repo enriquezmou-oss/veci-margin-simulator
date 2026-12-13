@@ -7,6 +7,23 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.5.0] — Diciembre 2026
+
+### Añadido
+
+#### Variables Adicionales del Modelo
+- Nueva sección **Variables del Modelo** entre los parámetros globales y los objetivos.
+- El usuario puede añadir cualquier número de costes o ingresos personalizados: gastos de marketing, overhead, rappeles de proveedores, fees de plataforma, etc.
+- Cada variable tiene: nombre libre, tipo de base de cálculo, valor numérico y toggle activo/inactivo.
+- **Tipos disponibles:** Coste fijo (k€), % sobre TTV, % sobre Venta Neta, % sobre MC I base, Ingreso fijo (k€).
+- El valor de cada variable se puede editar directamente en la fila (campo numérico inline); el impacto se recalcula en tiempo real al confirmar el cambio (blur/Enter).
+- **Cascada extendida:** cuando hay variables activas, el waterfall muestra barras adicionales — MC I Base → [barras por variable] → MC I Final — y el ancho de barra se ajusta automáticamente.
+- **KPI strip:** cuando hay variables activas, el tile MC I muestra el valor ajustado y en el sub-texto aparece el MC I base para comparación.
+- **Escenarios:** el estado de las variables se guarda y restaura en cada snapshot; compatible con el botón "Actualizar snapshot".
+- **Joule:** `"variables del modelo"` lista las variables activas con su impacto calculado.
+
+---
+
 ## [3.4.0] — Diciembre 2026
 
 ### Corregido / Limpieza

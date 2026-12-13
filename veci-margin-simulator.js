@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.4.0";
+  var VERSION = "3.5.0";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -308,6 +308,10 @@
       .expert-param-desc { font-size:10.5px; color:#6b7c8e; font-style:italic; margin-top:-5px; margin-bottom:8px; padding-left:4px; }
       .expert-param-group { background:#f8fafc; border:1px solid #e6ecf2; border-radius:6px; padding:10px 12px; margin-bottom:10px; }
       .expert-param-group h4 { font-size:12px; font-weight:700; color:#0a2e5c; margin:0 0 8px; border-bottom:1px solid #d9e0e8; padding-bottom:5px; }
+      .cvar-list { display:flex; flex-direction:column; gap:7px; margin-bottom:8px; }
+      .cvar-row { display:grid; grid-template-columns:18px 1fr 90px 72px 72px auto; gap:8px; align-items:center; background:#f8fafc; border:1px solid #d9e0e8; border-radius:6px; padding:7px 10px; font-size:11.5px; }
+      .cvar-impact { font-weight:700; text-align:right; font-size:11px; white-space:nowrap; }
+      .cvar-empty { font-size:11.5px; color:#8899aa; padding:6px 0; }
       .joule-btn { background:linear-gradient(135deg,#7c3aed 0%,#06b6d4 100%); color:#fff; border:none; border-radius:7px; padding:5px 11px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; letter-spacing:0.3px; transition:opacity 0.15s,transform 0.1s; }
       .joule-btn:hover { opacity:0.88; transform:scale(1.03); }
       .joule-diamond { font-size:15px; line-height:1; }
@@ -369,6 +373,29 @@
       <label>Comisi&oacute;n Variable: <input type="number" id="commRateInput" class="param-input" value="3.5" min="0" max="15" step="0.5"/>%</label>
     </div>
     <p class="section-desc" style="padding:0 4px;margin-top:-6px;margin-bottom:10px;"><strong>Inflaci&oacute;n COGS:</strong> sube el coste de proveedores y reduce el margen. &nbsp;<strong>Pass-Through:</strong> fracción de esa subida que se traslada a tarifa (mitiga el impacto). &nbsp;<strong>Comisi&oacute;n Variable:</strong> porcentaje del TTV que va a comisiones de agencia/B2B.</p>
+
+    <div class="card-box">
+      <div class="section-header">
+        <span>&#10010; Variables del Modelo</span>
+        <button class="btn btn-ghost" id="btnToggleCvarForm">+ Nueva variable</button>
+      </div>
+      <p class="section-desc">A&ntilde;ade costes o ingresos personalizados al c&aacute;lculo de MC&nbsp;I: gastos de marketing, costes de estructura, rappeles de proveedores, overhead, etc. Cada variable activa modifica el MC&nbsp;I final y aparece como barra extra en la cascada. El tipo define la base de c&aacute;lculo del impacto.</p>
+      <div class="cvar-list" id="cvarList"></div>
+      <div class="inline-form" id="cvarForm">
+        <label>Nombre: <input type="text" id="cvarName" style="width:180px;" placeholder="Ej. Marketing digital"/></label>
+        <label>Tipo:
+          <select id="cvarType">
+            <option value="fixed_ke">Coste fijo (k&euro;)</option>
+            <option value="pct_ttv">% sobre TTV</option>
+            <option value="pct_vn">% sobre Venta Neta</option>
+            <option value="pct_mc1">% sobre MC I base</option>
+            <option value="income_ke">Ingreso fijo (k&euro;)</option>
+          </select>
+        </label>
+        <label>Valor: <input type="number" id="cvarValue" value="0" min="0" max="100000" step="0.1" style="width:90px;"/></label>
+        <button class="btn btn-add" id="btnAddCvar">A&ntilde;adir</button>
+      </div>
+    </div>
 
     <div class="card-box">
       <div class="section-header">
@@ -589,6 +616,7 @@
       this._bestAlgo = "hw";
       this._lastGoalSolution = null;
       this._objectives = [];
+      this._customVars = [];
       this._renameTargetId = null;
       this._editingScenId = null;
       this._dateFrom = 0;
@@ -621,7 +649,7 @@
         self._props={cogsInflation:0,passThrough:0.5,commRate:0.035};
         self._channels=JSON.parse(JSON.stringify(DEFAULT_CHANNELS));
         self._bus=JSON.parse(JSON.stringify(DEFAULT_BUS));
-        self._editingScenId=null;
+        self._editingScenId=null; self._customVars=[];
         $("cogsInflationInput").value="0"; $("passThroughInput").value="50"; $("commRateInput").value="3.5";
         self._renderAll(); self._showToast("Restaurado a Budget Base"); self._dispatch("onChange");
       });
@@ -646,6 +674,14 @@
         self._saveScenario(name,false); $("scenNameInput").value=""; self._renderScenarios(); self._recalculate();
       });
       $("btnEditCancel").addEventListener("click", function(){ self._editingScenId=null; self._renderScenarios(self._calcTotals()); });
+      $("btnToggleCvarForm").addEventListener("click", function(){ $("cvarForm").classList.toggle("open"); });
+      $("btnAddCvar").addEventListener("click", function(){
+        var name=$("cvarName").value.trim(), type=$("cvarType").value, value=parseFloat($("cvarValue").value)||0;
+        if(!name){ self._showToast("Introduce un nombre para la variable"); return; }
+        self._customVars.push({id:"CV_"+Date.now(),name:name,type:type,value:value,active:true});
+        $("cvarName").value=""; $("cvarValue").value="0"; $("cvarForm").classList.remove("open");
+        self._recalculate(); self._showToast("Variable '"+name+"' añadida");
+      });
       $("pvmRefSelect").addEventListener("change", function(e){ self._pvmRefId=e.target.value; self._renderPvmBridge(self._calcTotals()); });
       $("btnToggleNewChannel").addEventListener("click", function(){ $("newChannelForm").classList.toggle("open"); });
       $("btnCreateChannel").addEventListener("click", function(){
@@ -728,7 +764,7 @@
       var respond=function(html){ self._jouleHistory.push({text:html,role:"bot"}); self._jouleRender(); };
 
       if(/ayuda|help|qu[eé] (puedes|sabes|haces)|comandos/.test(m)){
-        respond('&#9670; <strong>Consultas</strong><br/>• "Resumen del portfolio"<br/>• "¿Cuál es el MC I / TTV / forecast?"<br/>• "¿Cuál es la mejor BU?"<br/>• "Lista los escenarios"<br/><br/>&#9670; <strong>Acciones</strong><br/>• <em>Guarda escenario como Plan A</em><br/>• <em>Carga el escenario Budget Base</em><br/>• <em>Inflación al 3%</em><br/>• <em>Comisión al 4%</em><br/>• <em>Pass-through al 60%</em><br/>• <em>Crea una BU llamada MICE con 30 pax y 1200€</em><br/>• <em>Crea campaña Semana Santa mar-abr +20%</em><br/>• <em>Añade objetivo MC I 5000</em>');
+        respond('&#9670; <strong>Consultas</strong><br/>• "Resumen del portfolio"<br/>• "¿Cuál es el MC I / TTV / forecast?"<br/>• "¿Cuál es la mejor BU?"<br/>• "Lista los escenarios"<br/>• "Variables del modelo"<br/><br/>&#9670; <strong>Acciones</strong><br/>• <em>Guarda escenario como Plan A</em><br/>• <em>Carga el escenario Budget Base</em><br/>• <em>Inflación al 3%</em><br/>• <em>Comisión al 4%</em><br/>• <em>Pass-through al 60%</em><br/>• <em>Crea una BU llamada MICE con 30 pax y 1200€</em><br/>• <em>Crea campaña Semana Santa mar-abr +20%</em><br/>• <em>Añade objetivo MC I 5000</em>');
         return;
       }
 
@@ -755,6 +791,15 @@
       }
       if(/\bpax\b|pasajeros|reservas/.test(m)){
         respond('Pasajeros totales: <strong>'+fmt(t.totPax,0)+' k pax</strong>');
+        return;
+      }
+      if(/variables?\s*(adicional|modelo|custom|extra)?|ajuste.*modelo|costes.*extra|ingresos.*extra/.test(m)){
+        if(!self._customVars.length){respond('No hay variables adicionales en el modelo. Usa el panel <strong>Variables del Modelo</strong> para a&ntilde;adir costes o ingresos personalizados.');return;}
+        var vLines=self._customVars.map(function(v){
+          var types={fixed_ke:'k€ coste',pct_ttv:'% TTV',pct_vn:'% V.Neta',pct_mc1:'% MC I',income_ke:'k€ ingreso'};
+          return '&bull; '+(v.active?'✓':'✗')+' <strong>'+escHtml(v.name)+'</strong> — '+v.value+' ('+types[v.type]+')';
+        }).join('<br/>');
+        respond('<strong>Variables adicionales ('+self._customVars.length+'):</strong><br/>'+vLines+(t.customVarLines&&t.customVarLines.length?'<br/>MC I Ajustado: <strong>'+fmt(t.totMc1,0)+' k€</strong>':''));
         return;
       }
       if(/(mejor|top|l[ií]der|mayor).*(bu|unidad)|(bu|unidad).*(mejor|top)/.test(m)){
@@ -858,7 +903,7 @@
 
     _saveScenario(name, silent) {
       var id="SC_"+Date.now()+"_"+Math.floor(Math.random()*1000);
-      var snap={id:id,name:name,props:JSON.parse(JSON.stringify(this._props)),channels:JSON.parse(JSON.stringify(this._channels)),bus:JSON.parse(JSON.stringify(this._bus)),totals:this._calcTotals()};
+      var snap={id:id,name:name,props:JSON.parse(JSON.stringify(this._props)),channels:JSON.parse(JSON.stringify(this._channels)),bus:JSON.parse(JSON.stringify(this._bus)),customVars:JSON.parse(JSON.stringify(this._customVars)),totals:this._calcTotals()};
       this._scenarios.push(snap);
       if (!this._pvmRefId) this._pvmRefId=id;
       if (!silent) this._showToast("Escenario '"+name+"' guardado");
@@ -867,7 +912,7 @@
     _loadScenario(id) {
       var sc=this._scenarios.find(function(s){return s.id===id;});
       if (!sc) return;
-      this._props=JSON.parse(JSON.stringify(sc.props)); this._channels=JSON.parse(JSON.stringify(sc.channels)); this._bus=JSON.parse(JSON.stringify(sc.bus));
+      this._props=JSON.parse(JSON.stringify(sc.props)); this._channels=JSON.parse(JSON.stringify(sc.channels)); this._bus=JSON.parse(JSON.stringify(sc.bus)); this._customVars=sc.customVars?JSON.parse(JSON.stringify(sc.customVars)):[];
       this._$("cogsInflationInput").value=(this._props.cogsInflation*100).toFixed(1);
       this._$("passThroughInput").value=Math.round(this._props.passThrough*100);
       this._$("commRateInput").value=(this._props.commRate*100).toFixed(1);
@@ -956,7 +1001,17 @@
         totTtv+=ttv; totCogs+=cogs; totNetSales+=netSales; totComm+=comm; totMc1+=mc1; totPax+=activePax;
         perBu.push({id:b.id,name:b.name,active:b.active,ttv:ttv,mc1:mc1,paxK:activePax,asp:effectiveAsp,baseTakeRate:baseTakeRate});
       });
-      return {totTtv:totTtv,totCogs:totCogs,totNetSales:totNetSales,totComm:totComm,totMc1:totMc1,totPax:totPax,perBu:perBu};
+      var totMc1Base=totMc1, customVarLines=[];
+      this._customVars.filter(function(v){return v.active;}).forEach(function(v){
+        var adj=0;
+        if(v.type==="fixed_ke") adj=-v.value;
+        else if(v.type==="pct_ttv") adj=-(totTtv*v.value/100);
+        else if(v.type==="pct_vn") adj=-(totNetSales*v.value/100);
+        else if(v.type==="pct_mc1") adj=-(totMc1Base*v.value/100);
+        else if(v.type==="income_ke") adj=v.value;
+        totMc1+=adj; customVarLines.push({name:v.name,adj:adj});
+      });
+      return {totTtv:totTtv,totCogs:totCogs,totNetSales:totNetSales,totComm:totComm,totMc1:totMc1,totMc1Base:totMc1Base,customVarLines:customVarLines,totPax:totPax,perBu:perBu};
     }
 
     _recalculate() {
@@ -972,7 +1027,11 @@
       this._$("kpiNetSales").textContent=fmt(t.totNetSales,0)+" k€";
       this._$("kpiTakeRate").textContent="Take-Rate: "+(t.totTtv>0?fmt((t.totNetSales/t.totTtv)*100,1):"0,0")+"%";
       this._$("kpiMc1").textContent=fmt(t.totMc1,0)+" k€";
-      this._$("kpiMc1Pct").textContent="% Neto/TTV: "+(t.totTtv>0?fmt((t.totMc1/t.totTtv)*100,1):"0,0")+"%";
+      if(t.customVarLines&&t.customVarLines.length){
+        this._$("kpiMc1Pct").textContent="Base: "+fmt(t.totMc1Base,0)+" k€ · "+(t.totTtv>0?fmt((t.totMc1/t.totTtv)*100,1):"0,0")+"% TTV";
+      }else{
+        this._$("kpiMc1Pct").textContent="% Neto/TTV: "+(t.totTtv>0?fmt((t.totMc1/t.totTtv)*100,1):"0,0")+"%";
+      }
       this._$("kpiPax").textContent=fmt(t.totPax,0)+" k";
       this._$("kpiAspAvg").textContent="ASP pond.: "+(t.totPax>0?fmt(t.totTtv/t.totPax,0):"0")+" €";
       if (this._scenarios.length){
@@ -982,7 +1041,7 @@
         var dTtv=t.totTtv-ref.totals.totTtv;
         this._$("kpiTtvDelta").textContent="vs "+ref.name+": "+(dTtv>=0?"+":"")+fmt(dTtv,0)+" k€";
       }
-      this._renderScenarios(t); this._renderWaterfall(t); this._renderPvmBridge(t); this._renderObjectives(t); this._renderKpiAllComparison(t); this._debouncedForecast();
+      this._renderScenarios(t); this._renderWaterfall(t); this._renderPvmBridge(t); this._renderObjectives(t); this._renderCustomVars(t); this._renderKpiAllComparison(t); this._debouncedForecast();
     }
 
     _renderScenarios(curTotals) {
@@ -1025,7 +1084,7 @@
         b.addEventListener("click",function(e){
           e.stopPropagation();
           var sc=self._scenarios.find(function(s){return s.id===b.dataset.id;}); if(!sc)return;
-          sc.props=JSON.parse(JSON.stringify(self._props)); sc.channels=JSON.parse(JSON.stringify(self._channels)); sc.bus=JSON.parse(JSON.stringify(self._bus)); sc.totals=self._calcTotals();
+          sc.props=JSON.parse(JSON.stringify(self._props)); sc.channels=JSON.parse(JSON.stringify(self._channels)); sc.bus=JSON.parse(JSON.stringify(self._bus)); sc.customVars=JSON.parse(JSON.stringify(self._customVars)); sc.totals=self._calcTotals();
           self._showToast("Escenario '"+sc.name+"' actualizado"); self._renderScenarios(self._calcTotals());
         });
       });
@@ -1062,6 +1121,54 @@
       grid.querySelectorAll(".btn-danger[data-objid]").forEach(function(b){ b.addEventListener("click",function(){ self._objectives=self._objectives.filter(function(o){return o.id!==b.dataset.objid;}); self._renderObjectives(self._calcTotals()); }); });
     }
 
+    _renderCustomVars(t) {
+      var self=this, box=this._$("cvarList");
+      if(!box) return;
+      if(!this._customVars.length){
+        box.innerHTML='<div class="cvar-empty">Sin variables adicionales. Usa <strong>+ Nueva variable</strong> para a&ntilde;adir costes o ingresos al c&aacute;lculo de MC&nbsp;I.</div>';
+        return;
+      }
+      var TYPE_LABEL={fixed_ke:"k€ coste",pct_ttv:"% TTV",pct_vn:"% V.Neta",pct_mc1:"% MC I",income_ke:"k€ ingreso"};
+      var rows="";
+      this._customVars.forEach(function(v){
+        var adj=0;
+        if(v.type==="fixed_ke") adj=-v.value;
+        else if(v.type==="pct_ttv") adj=-(t.totTtv*v.value/100);
+        else if(v.type==="pct_vn") adj=-(t.totNetSales*v.value/100);
+        else if(v.type==="pct_mc1") adj=-(t.totMc1Base*v.value/100);
+        else if(v.type==="income_ke") adj=v.value;
+        var impCls=adj>=0?"pos":"neg";
+        var impTxt=(adj>=0?"+":"")+fmt(adj,0)+" k€";
+        rows+='<div class="cvar-row">'
+          +'<input type="checkbox" class="cvar-active" data-id="'+v.id+'"'+(v.active?' checked':'')+' style="cursor:pointer;"/>'
+          +'<strong style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+escHtml(v.name)+'">'+escHtml(v.name)+'</strong>'
+          +'<span style="background:#e8f2ff;color:#0070f2;border-radius:10px;padding:2px 7px;font-size:10px;font-weight:700;text-align:center;">'+TYPE_LABEL[v.type]+'</span>'
+          +'<input type="number" class="cvar-val-in" data-id="'+v.id+'" value="'+v.value+'" min="0" max="100000" step="0.1" style="padding:3px 6px;border:1px solid #b0bec5;border-radius:4px;font-size:11.5px;width:68px;"/>'
+          +'<span class="cvar-impact '+impCls+'">'+impTxt+'</span>'
+          +'<button class="btn-danger cvar-del" data-id="'+v.id+'" style="font-size:10px;padding:2px 6px;">×</button>'
+          +'</div>';
+      });
+      box.innerHTML=rows;
+      box.querySelectorAll(".cvar-active").forEach(function(el){
+        el.addEventListener("change",function(){
+          var v=self._customVars.find(function(x){return x.id===el.dataset.id;});
+          if(v){ v.active=el.checked; self._recalculate(); }
+        });
+      });
+      box.querySelectorAll(".cvar-val-in").forEach(function(el){
+        el.addEventListener("change",function(){
+          var v=self._customVars.find(function(x){return x.id===el.dataset.id;});
+          if(v){ v.value=parseFloat(el.value)||0; self._recalculate(); }
+        });
+      });
+      box.querySelectorAll(".cvar-del").forEach(function(el){
+        el.addEventListener("click",function(){
+          self._customVars=self._customVars.filter(function(x){return x.id!==el.dataset.id;});
+          self._recalculate();
+        });
+      });
+    }
+
     _renderKpiAllComparison(t) {
       var box=this._$("kpiAllCmpBox"), tbl=this._$("kpiAllCmp");
       if (!box||!tbl) return;
@@ -1083,15 +1190,32 @@
 
     _renderWaterfall(t) {
       var svg=this._$("waterfallChart"), W=700,H=205,padL=60,padR=20,padT=20,padB=34, cW=W-padL-padR,cH=H-padT-padB;
-      var minV=Math.min(0,t.totMc1,t.totNetSales), maxV=Math.max(t.totTtv,1000)*1.12, rangeV=maxV-minV;
+      var hasCvars=t.customVarLines&&t.customVarLines.length>0;
+      var minV=Math.min(0,t.totMc1,t.totNetSales);
+      if(hasCvars){var rv=t.totMc1Base;t.customVarLines.forEach(function(cv){rv+=cv.adj;minV=Math.min(minV,rv);});}
+      var maxV=Math.max(t.totTtv,1000)*1.12, rangeV=maxV-minV;
       function yP(v){ return padT+cH-((v-minV)/rangeV)*cH; }
-      var yZero=yP(0), steps=[
+      var yZero=yP(0), cmbBase=hasCvars?t.totMc1Base:t.totMc1;
+      var steps=[
         {label:"TTV Bruto",start:0,end:t.totTtv,val:t.totTtv,color:"#14488a"},
         {label:"Proveedores",start:t.totNetSales,end:t.totTtv,val:-t.totCogs,color:"#bb0000"},
         {label:"Venta Neta",start:0,end:t.totNetSales,val:t.totNetSales,color:"#008282"},
-        {label:"Comis.",start:t.totMc1,end:t.totNetSales,val:-t.totComm,color:"#d98200"},
-        {label:"Margen MC I",start:0,end:t.totMc1,val:t.totMc1,color:"#107e3e"}
-      ], colW=cW/steps.length, barW=colW*0.52, out=[];
+        {label:"Comis.",start:cmbBase,end:t.totNetSales,val:-t.totComm,color:"#d98200"}
+      ];
+      if(hasCvars){
+        steps.push({label:"MC I Base",start:0,end:t.totMc1Base,val:t.totMc1Base,color:"#107e3e"});
+        var runMc=t.totMc1Base;
+        t.customVarLines.forEach(function(cv){
+          var sl=cv.name.length>8?cv.name.slice(0,7)+'…':cv.name;
+          if(cv.adj<0){steps.push({label:sl,start:runMc+cv.adj,end:runMc,val:cv.adj,color:"#bb0000"});}
+          else{steps.push({label:sl,start:runMc,end:runMc+cv.adj,val:cv.adj,color:"#107e3e"});}
+          runMc+=cv.adj;
+        });
+        steps.push({label:"MC I Final",start:0,end:t.totMc1,val:t.totMc1,color:"#005BD3"});
+      }else{
+        steps.push({label:"Margen MC I",start:0,end:t.totMc1,val:t.totMc1,color:"#107e3e"});
+      }
+      var colW=cW/steps.length, barW=Math.min(colW*0.52,55), out=[];
       for (var g=0;g<=4;g++){var gv=minV+(rangeV/4)*g,gy=yP(gv);out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="#e9eef3" stroke-dasharray="3,3"/><text x="'+(padL-6)+'" y="'+(gy+3)+'" text-anchor="end" font-size="9" fill="#8899aa">'+fmt(gv/1000,0)+'M</text>');}
       if (minV<0) out.push('<line x1="'+padL+'" y1="'+yZero+'" x2="'+(W-padR)+'" y2="'+yZero+'" stroke="#bb0000" stroke-width="1" stroke-dasharray="4,2"/>');
       steps.forEach(function(st,i){ var x=padL+i*colW+(colW-barW)/2, yTop=yP(Math.max(st.start,st.end)), yBot=yP(Math.min(st.start,st.end)), h=Math.max(2,yBot-yTop); out.push('<rect x="'+x+'" y="'+yTop+'" width="'+barW+'" height="'+h+'" rx="4" fill="'+st.color+'"/><text x="'+(x+barW/2)+'" y="'+(yTop-5)+'" text-anchor="middle" font-size="10" font-weight="700" fill="'+st.color+'">'+fmt(st.val,0)+'</text><text x="'+(x+barW/2)+'" y="'+(H-12)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#3b4a5c">'+st.label+'</text>'); });

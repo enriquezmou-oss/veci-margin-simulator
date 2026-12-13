@@ -1,12 +1,23 @@
 # VECI Commercial Margin & P×Q Simulator
 
-**SAP Analytics Cloud Custom Widget — v3.4.0**
+**SAP Analytics Cloud Custom Widget — v3.5.0**
 
-Simulador interactivo de rentabilidad comercial para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_FIN_PNL` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real el volumen, tarifas y mix de canales de cada unidad de negocio, comparar múltiples escenarios y ver al instante su impacto en TTV Bruto, Venta Neta y Margen de Contribución I — más forecast predictivo con 5 algoritmos, PVM Bridge ampliado, Goal Seek y asistente Joule.
+Simulador interactivo de rentabilidad comercial para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_FIN_PNL` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real el volumen, tarifas y mix de canales de cada unidad de negocio, comparar múltiples escenarios y ver al instante su impacto en TTV Bruto, Venta Neta y Margen de Contribución I — más forecast predictivo con 5 algoritmos, PVM Bridge ampliado, Goal Seek, asistente Joule y variables personalizadas.
 
 > **Cambio de ID en v3.0.0:** Widget ID y Custom Element Tag completamente nuevos para cortar de raíz los conflictos de caché SAC. Registrar como widget nuevo, **no actualizar** el anterior.
 
 ---
+
+## Novedades v3.5.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Variables del Modelo** | Nueva sección para añadir costes/ingresos personalizados: marketing, overhead, rappeles, fees… |
+| **Tipos de variable** | Coste fijo (k€), % TTV, % Venta Neta, % MC I base, Ingreso fijo (k€). |
+| **Cascada extendida** | Con variables activas el waterfall muestra MC I Base → barras de ajuste → MC I Final. |
+| **KPI adaptado** | El tile MC I muestra el valor ajustado y el base cuando hay variables activas. |
+| **Integración escenarios** | Las variables se guardan y restauran con cada snapshot de escenario. |
+| **Joule** | `"variables del modelo"` lista las variables activas con su impacto. |
 
 ## Novedades v3.4.0
 
