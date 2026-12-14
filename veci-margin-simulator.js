@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.6.0";
+  var VERSION = "3.6.1";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -619,7 +619,21 @@
         <div class="help-section"><h3>&#128200; Forecast &amp; Planning</h3><ul><li>Selecciona el <strong>periodo</strong> con los desplegables Desde/Hasta (36 puntos de datos: 24m hist&oacute;ricos + 12m forecast).</li><li>Activa m&uacute;ltiples <strong>algoritmos</strong> para ver sus proyecciones superpuestas. El mejor ajuste (menor MAPE) se muestra en l&iacute;nea continua.</li><li><strong>Suavizar At&iacute;picos:</strong> reemplaza valores at&iacute;picos por interpolaci&oacute;n.</li><li><strong>Sem. Santa M&oacute;vil:</strong> aplica un factor estacional de ±8% en marzo o abril.</li><li><strong>Backtesting:</strong> eval&uacute;a cada algoritmo contra los &uacute;ltimos 6 meses reales. Pulsa <strong>Aplicar</strong> en el mejor.</li><li><strong>Modo Experto:</strong> ajusta manualmente α/β/γ/φ de Holt-Winters y Damped Holt, o usa <strong>Auto-calibrar</strong> (48 combinaciones).</li><li><strong>Campa&ntilde;as:</strong> define rangos de meses con un % de variaci&oacute;n sobre el forecast base (ej. &ldquo;Black Friday Nov +15%&rdquo;).</li></ul></div>
         <div class="help-section"><h3>&#128269; Goal Seek</h3><p>Calcula qu&eacute; % de ajuste en Volumen Pax o Tarifa ASP se necesita para alcanzar un MC I objetivo. Pulsa <strong>Aplicar al Simulador</strong> para trasladar la soluci&oacute;n a los sliders.</p></div>
         <div class="help-section"><h3>&#127861; PVM Bridge</h3><p>Descompone la variaci&oacute;n de MC I frente al escenario de referencia en 5 efectos: Volumen, Precio, Mix Canal, Nuevas BUs y COGS/Comisiones. La suma de los 5 efectos es igual al &Delta;MC I exacto.</p></div>
-        <div class="help-section"><h3>&#9670; Joule &mdash; Asistente IA</h3><p>Pulsa el bot&oacute;n morado <strong>Joule</strong> (barra superior). Puedes hacer consultas en lenguaje natural (&ldquo;Resumen del portfolio&rdquo;, &ldquo;¿Cuál es el MC I?&rdquo;, &ldquo;Variables del modelo&rdquo;) o ejecutar acciones (&ldquo;Inflaci&oacute;n al 3%&rdquo;, &ldquo;Guarda escenario como Plan A&rdquo;, &ldquo;Crea una BU llamada MICE con 30 pax&rdquo;). Escribe <strong>ayuda</strong> dentro de Joule para ver todos los comandos disponibles.</p></div>
+        <div class="help-section"><h3>&#9670; Joule &mdash; Asistente IA</h3><p>Pulsa el bot&oacute;n morado <strong>Joule</strong> (barra superior). Puedes hacer consultas en lenguaje natural o ejecutar acciones directamente. Escribe <strong>ayuda</strong> dentro de Joule para ver todos los comandos. Activa un modelo de IA real pulsando <strong>&#9881;</strong> para respuestas en lenguaje libre.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;">
+          <thead><tr style="background:#e8f0fe;"><th style="padding:5px 8px;text-align:left;">Comando (escríbelo tal cual)</th><th style="padding:5px 8px;text-align:left;">Qué hace</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Crea BU Cruceros 40 pax 1200</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Nueva BU con 40k pax y ASP 1200€</td></tr>
+            <tr style="background:#fafbfc;"><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Crea campaña Semana Santa mar-abr +15%</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Campaña de forecast mar–abr +15%</td></tr>
+            <tr><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Añade variable Marketing 500 ke</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Coste fijo 500 k€ en Variables del Modelo</td></tr>
+            <tr style="background:#fafbfc;"><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Añade variable Rappel 2% ttv</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Coste variable 2% sobre TTV</td></tr>
+            <tr><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Añade objetivo MC I 5000</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">KPI objetivo MC I ≥ 5.000 k€</td></tr>
+            <tr style="background:#fafbfc;"><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Inflación al 3%</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Ajusta inflación COGS al 3%</td></tr>
+            <tr><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Comisión al 4%</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Ajusta comisión variable al 4%</td></tr>
+            <tr style="background:#fafbfc;"><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Guarda escenario como Plan A</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Guarda snapshot del estado actual</td></tr>
+            <tr><td style="padding:4px 8px;"><code>Carga el escenario Budget Base</code></td><td style="padding:4px 8px;">Restaura ese escenario en los sliders</td></tr>
+          </tbody>
+        </table></div>
       </div>
     </div>
 
@@ -817,7 +831,7 @@
       var respond=function(html){ self._jouleHistory.push({text:html,role:"bot"}); self._jouleRender(); };
 
       if(/ayuda|help|qu[eé] (puedes|sabes|haces)|comandos/.test(m)){
-        respond('&#9670; <strong>Consultas</strong><br/>• "Resumen del portfolio"<br/>• "¿Cuál es el MC I / TTV / forecast?"<br/>• "¿Cuál es la mejor BU?"<br/>• "Lista los escenarios"<br/>• "Variables del modelo"<br/><br/>&#9670; <strong>Acciones</strong><br/>• <em>Guarda escenario como Plan A</em><br/>• <em>Carga el escenario Budget Base</em><br/>• <em>Inflación al 3%</em><br/>• <em>Comisión al 4%</em><br/>• <em>Pass-through al 60%</em><br/>• <em>Crea una BU llamada MICE con 30 pax y 1200€</em><br/>• <em>Crea campaña Semana Santa mar-abr +20%</em><br/>• <em>Añade objetivo MC I 5000</em>');
+        respond('&#9670; <strong>Consultas</strong><br/>• "Resumen del portfolio"<br/>• "¿Cuál es el MC I / TTV?"<br/>• "¿Cuál es la mejor BU?"<br/>• "Lista los escenarios"<br/>• "Variables del modelo"<br/><br/>&#9670; <strong>Parámetros</strong><br/>• <em>Inflación al 3%</em><br/>• <em>Comisión al 4%</em><br/>• <em>Pass-through al 60%</em><br/><br/>&#9670; <strong>Escenarios</strong><br/>• <em>Guarda escenario como Plan A</em><br/>• <em>Carga el escenario Budget Base</em><br/><br/>&#9670; <strong>Crear elementos</strong><br/>• <em>Crea BU Cruceros 40 pax 1200</em><br/>• <em>Crea campaña Semana Santa mar-abr +15%</em><br/>• <em>Añade variable Marketing 500 ke</em><br/>• <em>Añade variable Rappel 2% ttv</em><br/>• <em>Añade objetivo MC I 5000</em><br/><br/><span style="font-size:10px;opacity:0.75;">Activa IA real (⚙) para lenguaje libre</span>');
         return;
       }
 
@@ -909,9 +923,10 @@
         return;
       }
 
-      var mBu=msg.match(/(?:crea|nueva|a[ñn]ade)\s+(?:una?\s+)?(?:nueva?\s+)?bu\s+(?:llamada?\s+)?["']?([^0-9"',\n]+?)["']?\s+(?:con\s+)?(\d+)\s*(?:k\s*)?pax\s*(?:y\s*)?(\d+)/i);
+      // BU creation — acepta: "Crea BU Cruceros 40 pax 1200" / "Nueva BU llamada MICE, 30k pax, 1200€" / "Añade BU Lujo 25 pax y 2200"
+      var mBu=msg.match(/(?:crea|nueva|a[ñn]ade)\s+(?:una?\s+)?(?:nueva?\s+)?bu\s+(?:llamada?\s+)?["']?([^0-9"'\n]+?)["']?[,\s]+(?:con\s+)?(\d+)\s*(?:k\s*)?pax[,\s]+(?:y\s*)?(?:asp\s*)?(\d+)/i);
       if(mBu){
-        var buNm=mBu[1].trim(), buPax=parseInt(mBu[2],10), buAsp=parseInt(mBu[3],10);
+        var buNm=mBu[1].trim().replace(/,$/,''), buPax=parseInt(mBu[2],10), buAsp=parseInt(mBu[3],10);
         var buId2="BU"+(this._nextBuNum++), mix2={};
         var eq2=Math.floor(100/this._channels.length);
         this._channels.forEach(function(c,i){mix2[c.id]=i===0?(100-eq2*(self._channels.length-1)):eq2;});
@@ -921,32 +936,75 @@
         return;
       }
 
-      var mCamp=m.match(/(?:crea|nueva|a[ñn]ade)\s+(?:una?\s+)?campa[ñn]a\s+(?:de\s+)?["']?(.+?)["']?\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\w*\s*[-a]\s*(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\w*\s*([+-]?\d+)\s*%/);
+      // Campaña — acepta: "Crea campaña Semana Santa mar-abr +15%" / "crea una campaña de Black Friday nov +20%" / "nueva campaña Verano jun ago +10"
+      var mCamp=m.match(/(?:crea|nueva|a[ñn]ade)\s+(?:una?\s+)?campa[ñn]a\s+(?:de\s+)?["']?(.+?)["']?\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\w*\s*[-\s]\s*(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\w*\s*([+-]?\d+(?:[.,]\d+)?)\s*%?$/);
       if(mCamp){
-        var cNm=mCamp[1].trim();
+        var cNm=mCamp[1].trim().replace(/\s*[-,]?\s*$/,'');
         var cMs=MONTH_NAMES.indexOf(mCamp[2].charAt(0).toUpperCase()+mCamp[2].slice(1,3).toLowerCase());
         var cMe=MONTH_NAMES.indexOf(mCamp[3].charAt(0).toUpperCase()+mCamp[3].slice(1,3).toLowerCase());
         if(cMs<0)cMs=0; if(cMe<0)cMe=cMs;
-        var cPct=parseInt(mCamp[4],10);
+        var cPct=parseFloat(mCamp[4].replace(',','.'));
         this._campaignSlots.push({id:"CP_"+Date.now(),name:cNm,monthStart:cMs,monthEnd:cMe,pct:cPct});
         this._renderCampaignSlots(); this._renderForecast();
         respond('&#10003; Campaña <strong>"'+escHtml(cNm)+'"</strong>: '+MONTH_NAMES[cMs]+'–'+MONTH_NAMES[cMe]+' · '+(cPct>0?'+':'')+cPct+'%.');
         return;
       }
 
-      var mObj=msg.match(/(?:a[ñn]ade|nuevo|crea)\s+objetivo\s+(?:de\s+)?([^0-9\n]+?)\s+(?:de\s+)?(\d[\d.]*)/i);
+      // Variable del modelo — "añade variable Marketing 500 ke" / "variable Rappel 2% ttv" / "variable Subvención ingreso 300"
+      var mCvar=msg.match(/(?:a[ñn]ade|crea|nueva)\s+(?:una?\s+)?variable(?:\s+(?:del\s+modelo|adicional))?\s+["']?([^,\n]+?)["']?[,\s]+(\d+(?:[.,]\d+)?)\s*(k€|ke|k|%)/i);
+      if(mCvar){
+        var cvNm=mCvar[1].trim(), cvVal=parseFloat(mCvar[2].replace(',','.')), cvUnit=(mCvar[3]||'').toLowerCase();
+        var cvType='fixed_ke';
+        if(cvUnit==='%'){
+          if(/vn|venta\s*neta/.test(m)) cvType='pct_vn';
+          else if(/mc\s*i|mci|margen/.test(m)) cvType='pct_mc1';
+          else cvType='pct_ttv';
+        } else if(/ingreso|income|subvenci[oó]n|rappel/.test(m)) {
+          cvType='income_ke';
+        }
+        this._customVars.push({id:"CV_"+Date.now(),name:cvNm,type:cvType,value:cvVal,active:true});
+        this._recalculate();
+        var typeLabel={fixed_ke:'coste fijo',pct_ttv:'% TTV',pct_vn:'% V.Neta',pct_mc1:'% MC I',income_ke:'ingreso fijo'}[cvType];
+        respond('&#10003; Variable <strong>"'+escHtml(cvNm)+'"</strong> añadida — '+cvVal+(cvUnit==='%'?'%':' k€')+' ('+typeLabel+').');
+        return;
+      }
+
+      // Objetivo — "añade objetivo MC I 5000" / "nuevo objetivo TTV 90000" / "crea objetivo pax 200"
+      var mObj=msg.match(/(?:a[ñn]ade|nuevo|crea)\s+objetivo\s+(?:de\s+)?([^0-9\n]+?)\s+(?:de\s+)?(\d[\d.,]*)/i);
       if(mObj){
         var oRaw=mObj[1].trim().toLowerCase();
         var oMet=/mc.?i|margen/.test(oRaw)?"mc1":/ttv|ingreso/.test(oRaw)?"ttv":"pax";
-        var oLbl={mc1:"MC I",ttv:"TTV",pax:"Pax"}[oMet], oVal=parseFloat(mObj[2]);
+        var oLbl={mc1:"MC I",ttv:"TTV",pax:"Pax"}[oMet], oVal=parseFloat(mObj[2].replace(',','.'));
         this._objectives.push({id:"OBJ_"+Date.now(),name:oLbl+" obj.",metric:oMet,target:oVal});
         this._renderObjectives(this._calcTotals());
         respond('&#10003; Objetivo añadido: <strong>'+oLbl+' ≥ '+fmt(oVal,0)+'</strong>.');
         return;
       }
 
+      // Near-miss: detecta intención y muestra formato correcto
+      if(/campa[ñn]a/.test(m)&&/crea|nueva|a[ñn]ade/.test(m)){
+        respond('&#9888; No entendí el formato de campaña.<br/>Usa: <em>Crea campaña [nombre] [mes1]-[mes2] ±X%</em><br/>Ejemplos:<br/>• <em>Crea campaña Semana Santa mar-abr +15%</em><br/>• <em>Crea campaña Black Friday nov +20%</em><br/>• <em>Nueva campaña Verano jun ago +10</em>');
+        return;
+      }
+      if(/\bbu\b/.test(m)&&/crea|nueva|a[ñn]ade/.test(m)){
+        respond('&#9888; No entendí el formato de BU.<br/>Usa: <em>Crea BU [nombre] [N] pax [ASP]</em><br/>Ejemplos:<br/>• <em>Crea BU Cruceros 40 pax 1200</em><br/>• <em>Nueva BU MICE 30 pax y 950</em>');
+        return;
+      }
+      if(/variable/.test(m)&&/crea|nueva|a[ñn]ade/.test(m)){
+        respond('&#9888; No entendí el formato de variable.<br/>Usa: <em>Añade variable [nombre] [valor] ke</em> o <em>[X]% [base]</em><br/>Ejemplos:<br/>• <em>Añade variable Marketing 500 ke</em><br/>• <em>Añade variable Rappel 2% ttv</em><br/>• <em>Añade variable Overhead 3% vn</em><br/>• <em>Añade variable Subvención ingreso 300 ke</em>');
+        return;
+      }
+      if(/objetivo/.test(m)&&/crea|nueva|a[ñn]ade/.test(m)){
+        respond('&#9888; No entendí el formato de objetivo.<br/>Usa: <em>Añade objetivo [MC I / TTV / Pax] [valor]</em><br/>Ejemplo: <em>Añade objetivo MC I 5000</em>');
+        return;
+      }
+      if(/escenario/.test(m)&&/guarda|salva|crea/.test(m)){
+        respond('&#9888; No entendí el nombre del escenario.<br/>Usa: <em>Guarda escenario como [nombre]</em><br/>Ejemplo: <em>Guarda escenario como Plan Optimista</em>');
+        return;
+      }
+
       if(this._jouleAiKey){ this._jouleCallAI(msg,respond); return; }
-      respond('No he entendido esa consulta. Prueba con:<br/>• <em>"Resumen"</em> — estado actual<br/>• <em>"¿Cuál es el MC I?"</em><br/>• <em>"Guarda escenario como Plan B"</em><br/>• <em>"Inflación al 3%"</em><br/>O escribe <em>"ayuda"</em> para ver todos los comandos. Activa un modelo de IA con &#9881; para respuestas libres.');
+      respond('No he entendido esa consulta.<br/>Escribe <strong>ayuda</strong> para ver todos los comandos disponibles.<br/>Activa un modelo de IA (⚙) para respuestas en lenguaje libre.');
     }
 
     _initDateSelectors() {

@@ -7,6 +7,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.6.1] — Diciembre 2026
+
+### Mejorado
+
+#### Joule — Creación de elementos más robusta
+- **Nuevo comando:** `Añade variable [nombre] [valor] ke` / `[X]% ttv|vn|mci` — crea Variables del Modelo directamente desde Joule sin abrir el panel.
+- **Regex de campaña** refactorizado: acepta separador espacio o guion entre meses (`mar-abr` / `mar abr`), porcentaje sin signo para valores positivos, nombre de campaña con artículos/preposiciones (`Crea una campaña de Semana Santa mar-abr +15%`).
+- **Regex de BU** mejorado: acepta nombres con comas y formato `[nombre], [N] pax, [ASP]`, nombres sin comillas ni prefijos opcionales.
+- **Regex de objetivo** mejorado: acepta decimales con coma (`5.000` / `5000`).
+- **Near-miss detection:** cuando el mensaje contiene palabras clave (`campaña`, `bu`, `variable`, `objetivo`, `escenario`) pero no casa con el patrón, Joule devuelve el formato correcto con ejemplos concretos en lugar del mensaje genérico de no-entendido.
+- **Texto de `ayuda`** reestructurado en 4 secciones (Consultas / Parámetros / Escenarios / Crear elementos) con sintaxis exacta.
+- **Help overlay:** nueva sección de referencia de comandos Joule con tabla de comandos exactos y qué hace cada uno.
+- Mensaje de fallback más directo: remite a `ayuda` y a la opción de IA real.
+
+---
+
 ## [3.6.0] — Diciembre 2026
 
 ### Añadido
