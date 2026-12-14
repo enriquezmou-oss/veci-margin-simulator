@@ -1,12 +1,22 @@
 # VECI Commercial Margin & P×Q Simulator
 
-**SAP Analytics Cloud Custom Widget — v3.5.0**
+**SAP Analytics Cloud Custom Widget — v3.6.0**
 
-Simulador interactivo de rentabilidad comercial para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_FIN_PNL` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real el volumen, tarifas y mix de canales de cada unidad de negocio, comparar múltiples escenarios y ver al instante su impacto en TTV Bruto, Venta Neta y Margen de Contribución I — más forecast predictivo con 5 algoritmos, PVM Bridge ampliado, Goal Seek, asistente Joule y variables personalizadas.
+Simulador interactivo de rentabilidad comercial para Viajes El Corte Inglés (VECI), conectado al modelo `VECI_FIN_PNL` de SAP Analytics Cloud. Permite a directivos y controllers ajustar en tiempo real el volumen, tarifas y mix de canales de cada unidad de negocio, comparar múltiples escenarios y ver al instante su impacto en TTV Bruto, Venta Neta y Margen de Contribución I — más forecast predictivo con 5 algoritmos, PVM Bridge ampliado, Goal Seek, asistente Joule con IA real y variables personalizadas.
 
 > **Cambio de ID en v3.0.0:** Widget ID y Custom Element Tag completamente nuevos para cortar de raíz los conflictos de caché SAC. Registrar como widget nuevo, **no actualizar** el anterior.
 
 ---
+
+## Novedades v3.6.0
+
+| Funcionalidad | Descripción |
+|---|---|
+| **Joule IA Real** | Conecta Joule a cualquier LLM vía ⚙ — NVIDIA NIM, Groq u OpenRouter. |
+| **Proveedores gratuitos** | NVIDIA `meta/llama-3.1-8b-instruct`, Groq `llama-3.1-8b-instant`, OpenRouter free tier. |
+| **Contexto completo** | El LLM recibe TTV, MC I, BUs, variables del modelo, escenarios y parámetros globales. |
+| **Modo híbrido** | Acciones (guardar escenario, cambiar inflación, crear BU) siguen vía regex; preguntas libres van al LLM. |
+| **Seguridad** | La API Key se guarda solo en memoria de sesión, nunca en disco ni localStorage. |
 
 ## Novedades v3.5.0
 

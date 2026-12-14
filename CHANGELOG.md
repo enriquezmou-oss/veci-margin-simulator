@@ -7,6 +7,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.6.0] — Diciembre 2026
+
+### Añadido
+
+#### Joule IA Real — Integración con LLMs gratuitos
+- Nuevo botón **⚙** en la cabecera del panel Joule para configurar el modelo de IA.
+- **Proveedores soportados:** NVIDIA NIM (gratuito), Groq (gratuito, muy rápido), OpenRouter (modelos gratis).
+- Selector de modelo configurable — el sistema sugiere el modelo por defecto para cada proveedor:
+  - NVIDIA: `meta/llama-3.1-8b-instruct`
+  - Groq: `llama-3.1-8b-instant`
+  - OpenRouter: `meta-llama/llama-3.1-8b-instruct:free`
+- La API Key se guarda **solo en memoria de sesión** — no persiste en localStorage ni sale del navegador.
+- Badge de estado en la cabecera de Joule: `Base` (sin IA) / `IA activa` (con LLM configurado).
+- **Modo híbrido:** cuando IA está activa, las consultas que no encajan con ningún patrón de acción se envían al LLM con contexto completo del simulador (TTV, MC I, BUs, variables, escenarios, parámetros). Los comandos de acción (guardar escenario, cambiar inflación, crear BU…) siguen funcionando vía regex.
+- Prompt de sistema que incluye el estado actual del simulador para respuestas contextuales.
+- Manejo de errores: 401 (key inválida), 429 (rate limit), errores de red/CORS.
+
+---
+
 ## [3.5.0] — Diciembre 2026
 
 ### Añadido

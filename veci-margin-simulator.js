@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.5.0";
+  var VERSION = "3.6.0";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -331,6 +331,16 @@
       .joule-input:focus { border-color:#7c3aed; box-shadow:0 0 0 2px rgba(124,58,237,0.12); }
       .joule-send-btn { background:linear-gradient(135deg,#7c3aed,#06b6d4); color:#fff; border:none; border-radius:7px; padding:7px 12px; font-size:14px; cursor:pointer; }
       .joule-send-btn:hover { opacity:0.88; }
+      .joule-gear-btn { background:rgba(255,255,255,0.14); border:none; color:#fff; font-size:13px; cursor:pointer; border-radius:5px; width:24px; height:24px; display:flex; align-items:center; justify-content:center; }
+      .joule-gear-btn:hover { background:rgba(255,255,255,0.32); }
+      .joule-ai-badge { font-size:9.5px; padding:2px 7px; border-radius:8px; font-weight:700; margin-left:5px; vertical-align:middle; }
+      .joule-ai-badge.on  { background:#dcfce7; color:#166534; }
+      .joule-ai-badge.off { background:rgba(255,255,255,0.15); color:rgba(255,255,255,0.75); }
+      .joule-cfg-pane { display:none; background:#f8fafc; border-bottom:1px solid #eef2f6; padding:10px 12px; flex-direction:column; gap:7px; }
+      .joule-cfg-pane.open { display:flex; }
+      .joule-cfg-pane label { font-size:11px; font-weight:600; color:#3b4a5c; display:flex; flex-direction:column; gap:3px; }
+      .joule-cfg-pane input, .joule-cfg-pane select { padding:5px 8px; border:1px solid #b0bec5; border-radius:5px; font-size:12px; }
+      .joule-cfg-note { font-size:10px; color:#6b7c8e; font-style:italic; }
     </style>
 
     <div class="sap-shell">
@@ -357,8 +367,31 @@
 
     <div class="joule-panel j-hidden" id="joulePanel">
       <div class="joule-header">
-        <div class="joule-header-title"><span style="font-size:18px;line-height:1;">&#9670;</span> Joule &mdash; Asistente IA</div>
-        <button class="joule-close-btn" id="jouleClose">&#10005;</button>
+        <div class="joule-header-title"><span style="font-size:18px;line-height:1;">&#9670;</span> Joule<span class="joule-ai-badge off" id="jouleAiBadge">Base</span></div>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <button class="joule-gear-btn" id="jouleCfgBtn" title="Configurar modelo IA">&#9881;</button>
+          <button class="joule-close-btn" id="jouleClose">&#10005;</button>
+        </div>
+      </div>
+      <div class="joule-cfg-pane" id="jouleCfgPane">
+        <label>Proveedor:
+          <select id="jouleAiProvider">
+            <option value="nvidia">NVIDIA NIM (gratuito)</option>
+            <option value="groq">Groq (gratuito &mdash; muy r&aacute;pido)</option>
+            <option value="openrouter">OpenRouter (modelos gratis)</option>
+          </select>
+        </label>
+        <label>Modelo:
+          <input type="text" id="jouleAiModel" value="meta/llama-3.1-8b-instruct" placeholder="meta/llama-3.1-8b-instruct"/>
+        </label>
+        <label>API Key:
+          <input type="password" id="jouleAiKeyIn" placeholder="nvapi-&hellip; &nbsp;/&nbsp; gsk_&hellip; &nbsp;/&nbsp; sk-or-&hellip;"/>
+        </label>
+        <div class="joule-cfg-note">&#128274; Clave guardada solo en memoria de sesi&oacute;n &mdash; nunca persiste ni sale del navegador.</div>
+        <div style="display:flex;gap:7px;align-items:center;margin-top:2px;">
+          <button class="btn btn-add" id="btnJouleAiSave">Activar IA</button>
+          <button class="btn btn-ghost" id="btnJouleAiOff" style="font-size:11px;">Desactivar</button>
+        </div>
       </div>
       <div class="joule-history" id="jouleHistory"></div>
       <div class="joule-input-row">
@@ -623,7 +656,8 @@
       this._editingScenId = null;
       this._dateFrom = 0;
       this._dateTo = ALL_LABELS.length - 1;
-      this._jouleHistory = [{text:'&#9670; Hola, soy <strong>Joule</strong>. Puedo responder preguntas sobre el portfolio y ejecutar acciones directamente en el simulador.<br/>Escribe <strong>ayuda</strong> para ver todo lo que puedo hacer.',role:"bot"}];
+      this._jouleHistory = [{text:'&#9670; Hola, soy <strong>Joule</strong>. Puedo responder preguntas sobre el portfolio y ejecutar acciones directamente en el simulador.<br/>Escribe <strong>ayuda</strong> para ver todo lo que puedo hacer. Pulsa <strong>&#9881;</strong> para activar un modelo de IA real.',role:"bot"}];
+      this._jouleAiKey=""; this._jouleAiProvider="nvidia"; this._jouleAiModel="meta/llama-3.1-8b-instruct"; this._jouleAiPending=false;
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
       this._shadowRoot.getElementById("vBadge").textContent = "v" + VERSION;
       this._initDateSelectors();
@@ -660,6 +694,23 @@
       $("jouleClose").addEventListener("click", function(){ $("joulePanel").classList.add("j-hidden"); });
       $("jouleSend").addEventListener("click", function(){ self._jouleSubmit(); });
       $("jouleInput").addEventListener("keydown", function(e){ if(e.key==="Enter") self._jouleSubmit(); });
+      var PROVIDER_MODELS={nvidia:"meta/llama-3.1-8b-instruct",groq:"llama-3.1-8b-instant",openrouter:"meta-llama/llama-3.1-8b-instruct:free"};
+      $("jouleCfgBtn").addEventListener("click",function(){ $("jouleCfgPane").classList.toggle("open"); });
+      $("jouleAiProvider").addEventListener("change",function(){ $("jouleAiModel").value=PROVIDER_MODELS[$("jouleAiProvider").value]||""; });
+      $("btnJouleAiSave").addEventListener("click",function(){
+        var key=$("jouleAiKeyIn").value.trim(), prov=$("jouleAiProvider").value, model=$("jouleAiModel").value.trim()||PROVIDER_MODELS[prov];
+        if(!key){ self._showToast("Introduce una API Key"); return; }
+        self._jouleAiKey=key; self._jouleAiProvider=prov; self._jouleAiModel=model;
+        self._$("jouleAiBadge").className="joule-ai-badge on"; self._$("jouleAiBadge").textContent="IA activa";
+        $("jouleCfgPane").classList.remove("open");
+        self._showToast("Joule IA activada — "+model);
+      });
+      $("btnJouleAiOff").addEventListener("click",function(){
+        self._jouleAiKey=""; self._jouleAiPending=false;
+        self._$("jouleAiBadge").className="joule-ai-badge off"; self._$("jouleAiBadge").textContent="Base";
+        $("jouleAiKeyIn").value=""; $("jouleCfgPane").classList.remove("open");
+        self._showToast("Joule IA desactivada");
+      });
       $("btnHelp").addEventListener("click", function(){ $("helpOverlay").classList.add("open"); });
       $("btnHelpClose").addEventListener("click", function(){ $("helpOverlay").classList.remove("open"); });
       $("helpOverlay").addEventListener("click", function(e){ if(e.target===$("helpOverlay")) $("helpOverlay").classList.remove("open"); });
@@ -894,7 +945,8 @@
         return;
       }
 
-      respond('No he entendido esa consulta. Prueba con:<br/>• <em>"Resumen"</em> — estado actual<br/>• <em>"¿Cuál es el MC I?"</em><br/>• <em>"Guarda escenario como Plan B"</em><br/>• <em>"Inflación al 3%"</em><br/>O escribe <em>"ayuda"</em> para ver todos los comandos.');
+      if(this._jouleAiKey){ this._jouleCallAI(msg,respond); return; }
+      respond('No he entendido esa consulta. Prueba con:<br/>• <em>"Resumen"</em> — estado actual<br/>• <em>"¿Cuál es el MC I?"</em><br/>• <em>"Guarda escenario como Plan B"</em><br/>• <em>"Inflación al 3%"</em><br/>O escribe <em>"ayuda"</em> para ver todos los comandos. Activa un modelo de IA con &#9881; para respuestas libres.');
     }
 
     _initDateSelectors() {
@@ -1411,6 +1463,54 @@
       this._$("hwGamma").value=bestG; this._$("hwGammaVal").textContent=bestG.toFixed(2).replace(".",",");
       this._$("autoCalResult").textContent="α="+bestA+" β="+bestB+" γ="+bestG+" → MAPE "+fmt(bestMape*100,1)+"%";
       this._renderForecast(); this._showToast("Auto-calibración HW completada — MAPE "+fmt(bestMape*100,1)+"%");
+    }
+
+    _jouleSystemPrompt(t) {
+      var busStr=t.perBu.map(function(b){return escHtml(b.name)+' ('+(b.active?'activa':'inactiva')+'): TTV '+fmt(b.ttv,0)+' k€ MC I '+fmt(b.mc1,0)+' k€';}).join('; ');
+      var cvStr=this._customVars.length?this._customVars.map(function(v){return v.name+(v.active?' ✓':' ✗')+' '+v.value+' '+v.type;}).join('; '):'ninguna';
+      var scStr=this._scenarios.map(function(s){return s.name+': MC I '+fmt(s.totals.totMc1,0)+' k€';}).join('; ');
+      return 'Eres Joule, asistente IA del Simulador Comercial P×Q & Margen para VECI, agencia de viajes española.\n\n'
+        +'ESTADO ACTUAL DEL SIMULADOR:\n'
+        +'TTV: '+fmt(t.totTtv,0)+' k€ | Venta Neta: '+fmt(t.totNetSales,0)+' k€ | MC I: '+fmt(t.totMc1,0)+' k€ ('+(t.totTtv>0?fmt((t.totMc1/t.totTtv)*100,1):'0,0')+'% sobre TTV) | Pax: '+fmt(t.totPax,0)+' k\n'
+        +'BUs: '+busStr+'\n'
+        +'Variables del modelo: '+cvStr+'\n'
+        +'Escenarios: '+scStr+'\n'
+        +'Parámetros: inflación COGS '+fmt(this._props.cogsInflation*100,1)+'% · pass-through '+fmt(this._props.passThrough*100,0)+'% · comisión '+fmt(this._props.commRate*100,1)+'%\n\n'
+        +'INSTRUCCIONES: Responde SIEMPRE en español. Máx 150 palabras. Usa HTML simple: <strong> para énfasis, <br/> para saltos. Básate en los datos del simulador. Para cambiar parámetros indica qué control usar en la UI.';
+    }
+
+    _jouleCallAI(msg, respond) {
+      if(this._jouleAiPending){respond('&#9670; Ya hay una consulta en curso, espera un momento.');return;}
+      var self=this, t=this._calcTotals();
+      var URLS={nvidia:'https://integrate.api.nvidia.com/v1/chat/completions',groq:'https://api.groq.com/openai/v1/chat/completions',openrouter:'https://openrouter.ai/api/v1/chat/completions'};
+      var url=URLS[this._jouleAiProvider]||URLS.nvidia;
+      var history=this._jouleHistory.slice(-6).filter(function(m){return !m._pending;}).map(function(m){return {role:m.role==='user'?'user':'assistant',content:m.text.replace(/<[^>]*>/g,'')};});
+      this._jouleAiPending=true;
+      var pendingIdx=this._jouleHistory.length;
+      this._jouleHistory.push({text:'<em style="opacity:.65">&#9670; Pensando&hellip;</em>',role:'bot',_pending:true});
+      this._jouleRender();
+      fetch(url,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+this._jouleAiKey},
+        body:JSON.stringify({model:this._jouleAiModel,messages:[{role:'system',content:this._jouleSystemPrompt(t)}].concat(history).concat([{role:'user',content:msg}]),temperature:0.4,max_tokens:400,stream:false})
+      })
+      .then(function(r){if(!r.ok)return r.json().then(function(e){throw new Error(r.status+': '+(e.message||(e.error&&e.error.message)||'Error'));});return r.json();})
+      .then(function(data){
+        self._jouleAiPending=false;
+        self._jouleHistory.splice(pendingIdx,1);
+        var txt=data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+        if(!txt){respond('Respuesta vacía del modelo. Verifica el modelo en &#9881;.');return;}
+        respond(txt.replace(/\n/g,'<br/>'));
+      })
+      .catch(function(err){
+        self._jouleAiPending=false;
+        self._jouleHistory.splice(pendingIdx,1);
+        var e=String(err.message||err);
+        if(/401/.test(e)) respond('&#9888; API Key inválida o expirada. Verifica en <strong>&#9881;</strong>.');
+        else if(/429/.test(e)) respond('&#9888; Límite de peticiones alcanzado. Espera unos segundos.');
+        else if(/fetch|network|Failed/i.test(e)) respond('&#9888; Error de red. Puede ser CORS desde SAC &mdash; prueba en el navegador directamente o usa un proxy.');
+        else respond('&#9888; Error: '+escHtml(e));
+      });
     }
 
     _runGoalSeek() {
