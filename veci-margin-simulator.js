@@ -382,7 +382,9 @@
           </select>
         </label>
         <label>Modelo:
-          <input type="text" id="jouleAiModel" value="meta/llama-3.1-8b-instruct" placeholder="meta/llama-3.1-8b-instruct"/>
+          <select id="jouleAiModel">
+            <option value="meta/llama-3.1-8b-instruct">meta/llama-3.1-8b-instruct</option>
+          </select>
         </label>
         <label>API Key:
           <input type="password" id="jouleAiKeyIn" placeholder="nvapi-&hellip; &nbsp;/&nbsp; gsk_&hellip; &nbsp;/&nbsp; sk-or-&hellip;"/>
@@ -708,12 +710,40 @@
       $("jouleClose").addEventListener("click", function(){ $("joulePanel").classList.add("j-hidden"); });
       $("jouleSend").addEventListener("click", function(){ self._jouleSubmit(); });
       $("jouleInput").addEventListener("keydown", function(e){ if(e.key==="Enter") self._jouleSubmit(); });
-      var PROVIDER_MODELS={nvidia:"meta/llama-3.1-8b-instruct",groq:"llama-3.1-8b-instant",openrouter:"meta-llama/llama-3.1-8b-instruct:free"};
+      var PROVIDER_MODELS={
+        nvidia:[
+          {id:"meta/llama-3.1-8b-instruct",   label:"Llama 3.1 8B (rápido)"},
+          {id:"meta/llama-3.1-70b-instruct",  label:"Llama 3.1 70B (potente)"},
+          {id:"meta/llama-3.3-70b-instruct",  label:"Llama 3.3 70B (nuevo)"},
+          {id:"mistralai/mistral-7b-instruct-v0.3", label:"Mistral 7B"}
+        ],
+        groq:[
+          {id:"llama3-8b-8192",             label:"Llama 3 8B (estable)"},
+          {id:"llama-3.3-70b-versatile",    label:"Llama 3.3 70B (recomendado)"},
+          {id:"llama-3.1-8b-instant",       label:"Llama 3.1 8B instant"},
+          {id:"mixtral-8x7b-32768",         label:"Mixtral 8x7B"},
+          {id:"gemma2-9b-it",               label:"Gemma 2 9B"}
+        ],
+        openrouter:[
+          {id:"meta-llama/llama-3.1-8b-instruct:free",  label:"Llama 3.1 8B (gratis)"},
+          {id:"meta-llama/llama-3.3-70b-instruct:free", label:"Llama 3.3 70B (gratis)"},
+          {id:"mistralai/mistral-7b-instruct:free",      label:"Mistral 7B (gratis)"},
+          {id:"google/gemma-2-9b-it:free",               label:"Gemma 2 9B (gratis)"}
+        ]
+      };
+      function populateModels(prov){
+        var sel=$("jouleAiModel"); sel.innerHTML="";
+        (PROVIDER_MODELS[prov]||PROVIDER_MODELS.nvidia).forEach(function(m){
+          var o=document.createElement("option"); o.value=m.id; o.textContent=m.label+' — '+m.id; sel.appendChild(o);
+        });
+      }
+      populateModels("nvidia");
       $("jouleCfgBtn").addEventListener("click",function(){ $("jouleCfgPane").classList.toggle("open"); });
-      $("jouleAiProvider").addEventListener("change",function(){ $("jouleAiModel").value=PROVIDER_MODELS[$("jouleAiProvider").value]||""; });
+      $("jouleAiProvider").addEventListener("change",function(){ populateModels($("jouleAiProvider").value); });
       $("btnJouleAiSave").addEventListener("click",function(){
-        var key=$("jouleAiKeyIn").value.trim(), prov=$("jouleAiProvider").value, model=$("jouleAiModel").value.trim()||PROVIDER_MODELS[prov];
+        var key=$("jouleAiKeyIn").value.trim(), prov=$("jouleAiProvider").value, model=$("jouleAiModel").value.trim()||(PROVIDER_MODELS[prov]&&PROVIDER_MODELS[prov][0].id)||"";
         if(!key){ self._showToast("Introduce una API Key"); return; }
+        if(!model){ self._showToast("Selecciona un modelo"); return; }
         // Detecta si estamos dentro de un iframe (SAC) — las llamadas externas estarán bloqueadas
         var inSAC = (function(){ try{ return window.self !== window.top; }catch(e){ return true; } })();
         self._jouleAiKey=key; self._jouleAiProvider=prov; self._jouleAiModel=model;
@@ -940,8 +970,9 @@
         return;
       }
 
-      // BU creation — acepta: "Crea BU Cruceros 40 pax 1200" / "Nueva BU llamada MICE, 30k pax, 1200€" / "Añade BU Lujo 25 pax y 2200"
-      var mBu=msg.match(/(?:crea|nueva|a[ñn]ade)\s+(?:una?\s+)?(?:nueva?\s+)?bu\s+(?:llamada?\s+)?["']?([^0-9"'\n]+?)["']?[,\s]+(?:con\s+)?(\d+)\s*(?:k\s*)?pax[,\s]+(?:y\s*)?(?:asp\s*)?(\d+)/i);
+      // BU creation — acepta cualquier palabra opcional antes de "bu": "crea una nueva/neuva/otra bu..."
+      // Formato: Crea [una/una nueva/...] BU [nombre] [N] pax [ASP]
+      var mBu=msg.match(/(?:crea|nueva|a[ñn]ade)\s+(?:una?\s+)?(?:\w+\s+)?bu\s+(?:llamada?\s+)?["']?([^0-9"'\n]+?)["']?[,\s]+(?:con\s+)?(\d+)\s*(?:k\s*)?pax[,\s]+(?:y\s*)?(?:asp\s*)?(\d+)/i);
       if(mBu){
         var buNm=mBu[1].trim().replace(/,$/,''), buPax=parseInt(mBu[2],10), buAsp=parseInt(mBu[3],10);
         var buId2="BU"+(this._nextBuNum++), mix2={};
@@ -1589,6 +1620,10 @@
         var e=String(err.message||err);
         if(/401/.test(e)) respond('&#9888; API Key inválida o expirada. Verifica en <strong>&#9881;</strong>.');
         else if(/429/.test(e)) respond('&#9888; Límite de peticiones alcanzado. Espera unos segundos.');
+        else if(/404/.test(e)){
+          var sugg={groq:'<em>llama3-8b-8192</em> o <em>llama-3.3-70b-versatile</em>',nvidia:'<em>meta/llama-3.1-8b-instruct</em> o <em>meta/llama-3.3-70b-instruct</em>',openrouter:'<em>meta-llama/llama-3.1-8b-instruct:free</em>'};
+          respond('&#9888; Modelo no encontrado (404). Puede haber sido reemplazado.<br/>Prueba en &#9881; con: '+(sugg[self._jouleAiProvider]||'otro modelo disponible en el proveedor')+'.');
+        }
         else if(/fetch|network|Failed|blocked|CSP|Content Security/i.test(e)) respond('&#9888; <strong>Llamada bloqueada.</strong> Si estás en SAC, el CSP impide llamadas externas desde iframes.<br/>Abre <a href="https://enriquezmou-oss.github.io/veci-margin-simulator/" target="_blank" style="color:#0070f2;">GitHub Pages</a> en otra pestaña para usar la IA directamente.');
         else respond('&#9888; Error: '+escHtml(e));
       });
