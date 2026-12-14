@@ -921,7 +921,7 @@
         return;
       }
 
-      var mCamp=msg.match(/(?:crea|nueva|a[ñn]ade)\s+campa[ñn]a\s+["']?([^"',\n]+?)["']?\s+(\w{3})\w*\s*[-a]\s*(\w{3})\w*\s*([+-]?\d+)\s*%/i);
+      var mCamp=m.match(/(?:crea|nueva|a[ñn]ade)\s+(?:una?\s+)?campa[ñn]a\s+(?:de\s+)?["']?(.+?)["']?\s+(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\w*\s*[-a]\s*(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\w*\s*([+-]?\d+)\s*%/);
       if(mCamp){
         var cNm=mCamp[1].trim();
         var cMs=MONTH_NAMES.indexOf(mCamp[2].charAt(0).toUpperCase()+mCamp[2].slice(1,3).toLowerCase());
@@ -1508,7 +1508,7 @@
         var e=String(err.message||err);
         if(/401/.test(e)) respond('&#9888; API Key inválida o expirada. Verifica en <strong>&#9881;</strong>.');
         else if(/429/.test(e)) respond('&#9888; Límite de peticiones alcanzado. Espera unos segundos.');
-        else if(/fetch|network|Failed/i.test(e)) respond('&#9888; Error de red. Puede ser CORS desde SAC &mdash; prueba en el navegador directamente o usa un proxy.');
+        else if(/fetch|network|Failed|blocked|CSP|Content Security/i.test(e)) respond('&#9888; <strong>Bloqueado por CORS/CSP.</strong> Dentro de SAC el navegador impide llamadas externas.<br/>&#10003; Funciona en modo directo: abre <strong>GitHub Pages</strong> en otra pestaña → activa la clave allí.<br/>O pide al admin SAC que añada <em>integrate.api.nvidia.com</em> al CSP.');
         else respond('&#9888; Error: '+escHtml(e));
       });
     }
