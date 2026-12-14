@@ -714,10 +714,17 @@
       $("btnJouleAiSave").addEventListener("click",function(){
         var key=$("jouleAiKeyIn").value.trim(), prov=$("jouleAiProvider").value, model=$("jouleAiModel").value.trim()||PROVIDER_MODELS[prov];
         if(!key){ self._showToast("Introduce una API Key"); return; }
+        // Detecta si estamos dentro de un iframe (SAC) — las llamadas externas estarán bloqueadas
+        var inSAC = (function(){ try{ return window.self !== window.top; }catch(e){ return true; } })();
         self._jouleAiKey=key; self._jouleAiProvider=prov; self._jouleAiModel=model;
         self._$("jouleAiBadge").className="joule-ai-badge on"; self._$("jouleAiBadge").textContent="IA activa";
         $("jouleCfgPane").classList.remove("open");
-        self._showToast("Joule IA activada — "+model);
+        if(inSAC){
+          self._jouleHistory.push({text:'&#9888; <strong>Estás dentro de SAC.</strong> El navegador bloquea llamadas externas desde iframes.<br/>Los comandos de acción (crear BUs, escenarios, ajustar parámetros) siguen funcionando.<br/>Para respuestas de IA en lenguaje libre, abre <strong>GitHub Pages</strong> en otra pestaña.',role:"bot"});
+          self._jouleRender();
+        } else {
+          self._showToast("Joule IA activada — "+model);
+        }
       });
       $("btnJouleAiOff").addEventListener("click",function(){
         self._jouleAiKey=""; self._jouleAiPending=false;
@@ -829,6 +836,16 @@
     _jouleProcess(msg) {
       var self=this, t=this._calcTotals(), m=msg.toLowerCase().trim();
       var respond=function(html){ self._jouleHistory.push({text:html,role:"bot"}); self._jouleRender(); };
+
+      // Saludos y conversación local — no necesitan LLM
+      if(/^(hola|hol[ai]|hey|hi|hello|buenos?\s*(d[ií]as?|tardes?|noches?)|qu[eé]\s+tal|cómo\s+est[aá]s?|saludos?|buenas?)/.test(m)){
+        respond('Hola! Soy <strong>Joule</strong>, asistente del Simulador Comercial.<br/>Escribe <strong>ayuda</strong> para ver todo lo que puedo hacer, o haz una pregunta sobre el portfolio.');
+        return;
+      }
+      if(/^(gracias|thank|genial|perfecto|ok|vale|bien|entendido|de acuerdo|confirmo|listo|correcto|exacto|muy bien)/.test(m)){
+        respond('De nada. Escribe <strong>ayuda</strong> si necesitas la lista de comandos.');
+        return;
+      }
 
       if(/ayuda|help|qu[eé] (puedes|sabes|haces)|comandos/.test(m)){
         respond('&#9670; <strong>Consultas</strong><br/>• "Resumen del portfolio"<br/>• "¿Cuál es el MC I / TTV?"<br/>• "¿Cuál es la mejor BU?"<br/>• "Lista los escenarios"<br/>• "Variables del modelo"<br/><br/>&#9670; <strong>Parámetros</strong><br/>• <em>Inflación al 3%</em><br/>• <em>Comisión al 4%</em><br/>• <em>Pass-through al 60%</em><br/><br/>&#9670; <strong>Escenarios</strong><br/>• <em>Guarda escenario como Plan A</em><br/>• <em>Carga el escenario Budget Base</em><br/><br/>&#9670; <strong>Crear elementos</strong><br/>• <em>Crea BU Cruceros 40 pax 1200</em><br/>• <em>Crea campaña Semana Santa mar-abr +15%</em><br/>• <em>Añade variable Marketing 500 ke</em><br/>• <em>Añade variable Rappel 2% ttv</em><br/>• <em>Añade objetivo MC I 5000</em><br/><br/><span style="font-size:10px;opacity:0.75;">Activa IA real (⚙) para lenguaje libre</span>');
@@ -1539,6 +1556,12 @@
 
     _jouleCallAI(msg, respond) {
       if(this._jouleAiPending){respond('&#9670; Ya hay una consulta en curso, espera un momento.');return;}
+      // Detecta iframe SAC antes de intentar fetch — evita el error CORS
+      var inSAC=(function(){ try{ return window.self !== window.top; }catch(e){ return true; } })();
+      if(inSAC){
+        respond('&#9888; <strong>Dentro de SAC las llamadas externas están bloqueadas por CSP.</strong><br/>Los comandos de acción (crear BU, escenarios, cambiar parámetros) funcionan sin IA.<br/>Para respuestas en lenguaje libre, abre <a href="https://enriquezmou-oss.github.io/veci-margin-simulator/" target="_blank" style="color:#0070f2;">GitHub Pages</a> en otra pestaña y activa la clave allí.');
+        return;
+      }
       var self=this, t=this._calcTotals();
       var URLS={nvidia:'https://integrate.api.nvidia.com/v1/chat/completions',groq:'https://api.groq.com/openai/v1/chat/completions',openrouter:'https://openrouter.ai/api/v1/chat/completions'};
       var url=URLS[this._jouleAiProvider]||URLS.nvidia;
@@ -1566,7 +1589,7 @@
         var e=String(err.message||err);
         if(/401/.test(e)) respond('&#9888; API Key inválida o expirada. Verifica en <strong>&#9881;</strong>.');
         else if(/429/.test(e)) respond('&#9888; Límite de peticiones alcanzado. Espera unos segundos.');
-        else if(/fetch|network|Failed|blocked|CSP|Content Security/i.test(e)) respond('&#9888; <strong>Bloqueado por CORS/CSP.</strong> Dentro de SAC el navegador impide llamadas externas.<br/>&#10003; Funciona en modo directo: abre <strong>GitHub Pages</strong> en otra pestaña → activa la clave allí.<br/>O pide al admin SAC que añada <em>integrate.api.nvidia.com</em> al CSP.');
+        else if(/fetch|network|Failed|blocked|CSP|Content Security/i.test(e)) respond('&#9888; <strong>Llamada bloqueada.</strong> Si estás en SAC, el CSP impide llamadas externas desde iframes.<br/>Abre <a href="https://enriquezmou-oss.github.io/veci-margin-simulator/" target="_blank" style="color:#0070f2;">GitHub Pages</a> en otra pestaña para usar la IA directamente.');
         else respond('&#9888; Error: '+escHtml(e));
       });
     }
