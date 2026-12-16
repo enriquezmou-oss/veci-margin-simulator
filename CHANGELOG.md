@@ -7,6 +7,34 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
+## [3.7.1] — Diciembre 2026
+
+### Corregido / Mejorado
+
+- **Joule bienvenida**: el mensaje inicial ahora hace referencia a "SAP BTP AI Core" en lugar de "un modelo de IA real".
+- **Joule ayuda**: el pie del panel `ayuda` ahora dice "Activa SAP AI Core (⚙)" en lugar de "Activa IA real (⚙)".
+- **BU sin pax**: la palabra "pax" es ahora opcional en el comando de creación de BU ("crea BU Cruceros 40 1200" funciona igual que "crea BU Cruceros 40 pax 1200").
+- **Auth URL requerido**: el panel ⚙ valida que el Auth URL esté relleno antes de activar la IA SAP.
+
+---
+
+## [3.7.0] — Diciembre 2026
+
+### Cambios importantes
+
+#### Joule IA — Migración a SAP BTP AI Core
+- **Reemplazados** los proveedores externos (NVIDIA NIM, Groq, OpenRouter) por **SAP BTP AI Core** como único backend de IA.
+- Nuevo panel de configuración ⚙: campos **Client ID**, **Client Secret**, **Auth URL** y **Deployment ID** (credenciales de SAP BTP).
+- Flujo **OAuth2 client_credentials**: el widget obtiene un token de acceso automáticamente y lo reutiliza mientras no expire (caché en memoria).
+- El token nunca se persiste — se descarta al recargar la página.
+- **Sin bloqueo de SAC**: se elimina el filtro que impedía llamadas LLM desde iframes. SAP AI Core funciona desde el mismo ecosistema SAP y no tiene restricciones de CORS desde SAC.
+- Badge cambia a **"IA SAP"** cuando el asistente está activo.
+
+#### Joule — Creación de BUs mejorada
+- **Fix preposición en nombre**: "crea una bu de cruceros 40 pax 1200" ahora crea la BU con nombre **"cruceros"** (no "de cruceros"). Se eliminan artículos y preposiciones iniciales (`de`, `del`, `la`, `el`, `los`, `las`, `un`, `una`).
+
+---
+
 ## [3.6.5] — Diciembre 2026
 
 ### Corregido

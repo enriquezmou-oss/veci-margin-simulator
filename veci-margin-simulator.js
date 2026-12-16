@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.6.5";
+  var VERSION = "3.7.1";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -374,24 +374,22 @@
         </div>
       </div>
       <div class="joule-cfg-pane" id="jouleCfgPane">
-        <label>Proveedor:
-          <select id="jouleAiProvider">
-            <option value="nvidia">NVIDIA NIM (gratuito)</option>
-            <option value="groq">Groq (gratuito &mdash; muy r&aacute;pido)</option>
-            <option value="openrouter">OpenRouter (modelos gratis)</option>
-          </select>
+        <div style="font-size:11px;font-weight:700;color:#0a2e5c;margin-bottom:2px;">&#9679; SAP BTP AI Core</div>
+        <label>Client ID:
+          <input type="text" id="jouleAiClientId" placeholder="sb-xxxx...!bXXX|aicore!bXXX" style="font-size:10px;"/>
         </label>
-        <label>Modelo:
-          <select id="jouleAiModel">
-            <option value="meta/llama-3.1-8b-instruct">meta/llama-3.1-8b-instruct</option>
-          </select>
+        <label>Client Secret:
+          <input type="password" id="jouleAiKeyIn" placeholder="xxxx-xxxx-xxxx...$xxxx"/>
         </label>
-        <label>API Key:
-          <input type="password" id="jouleAiKeyIn" placeholder="nvapi-&hellip; &nbsp;/&nbsp; gsk_&hellip; &nbsp;/&nbsp; sk-or-&hellip;"/>
+        <label>Auth URL:
+          <input type="text" id="jouleAiAuthUrl" placeholder="https://xxxx.authentication.eu10.hana.ondemand.com" style="font-size:10px;"/>
         </label>
-        <div class="joule-cfg-note">&#128274; Clave guardada solo en memoria de sesi&oacute;n &mdash; nunca persiste ni sale del navegador.</div>
+        <label>Deployment ID:
+          <input type="text" id="jouleAiDeployId" placeholder="d0xxxxxxxxxxxxxxxx"/>
+        </label>
+        <div class="joule-cfg-note">&#128274; Guardado solo en memoria de sesi&oacute;n &mdash; nunca persiste ni se env&iacute;a a terceros.</div>
         <div style="display:flex;gap:7px;align-items:center;margin-top:2px;">
-          <button class="btn btn-add" id="btnJouleAiSave">Activar IA</button>
+          <button class="btn btn-add" id="btnJouleAiSave">Activar IA SAP</button>
           <button class="btn btn-ghost" id="btnJouleAiOff" style="font-size:11px;">Desactivar</button>
         </div>
       </div>
@@ -672,8 +670,8 @@
       this._editingScenId = null;
       this._dateFrom = 0;
       this._dateTo = ALL_LABELS.length - 1;
-      this._jouleHistory = [{text:'&#9670; Hola, soy <strong>Joule</strong>. Puedo responder preguntas sobre el portfolio y ejecutar acciones directamente en el simulador.<br/>Escribe <strong>ayuda</strong> para ver todo lo que puedo hacer. Pulsa <strong>&#9881;</strong> para activar un modelo de IA real.',role:"bot"}];
-      this._jouleAiKey=""; this._jouleAiProvider="nvidia"; this._jouleAiModel="meta/llama-3.1-8b-instruct"; this._jouleAiPending=false;
+      this._jouleHistory = [{text:'&#9670; Hola, soy <strong>Joule</strong>. Puedo responder preguntas sobre el portfolio y ejecutar acciones directamente en el simulador.<br/>Escribe <strong>ayuda</strong> para ver todo lo que puedo hacer. Pulsa <strong>&#9881;</strong> para activar <strong>SAP BTP AI Core</strong>.',role:"bot"}];
+      this._jouleAiKey=""; this._jouleAiClientId=""; this._jouleAiAuthUrl=""; this._jouleAiDeployId=""; this._jouleAiPending=false; this._sapToken=null;
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
       this._shadowRoot.getElementById("vBadge").textContent = "v" + VERSION;
       this._initDateSelectors();
@@ -710,54 +708,28 @@
       $("jouleClose").addEventListener("click", function(){ $("joulePanel").classList.add("j-hidden"); });
       $("jouleSend").addEventListener("click", function(){ self._jouleSubmit(); });
       $("jouleInput").addEventListener("keydown", function(e){ if(e.key==="Enter") self._jouleSubmit(); });
-      var PROVIDER_MODELS={
-        nvidia:[
-          {id:"meta/llama-3.1-8b-instruct",   label:"Llama 3.1 8B (rápido)"},
-          {id:"meta/llama-3.1-70b-instruct",  label:"Llama 3.1 70B (potente)"},
-          {id:"meta/llama-3.3-70b-instruct",  label:"Llama 3.3 70B (nuevo)"},
-          {id:"mistralai/mistral-7b-instruct-v0.3", label:"Mistral 7B"}
-        ],
-        groq:[
-          {id:"llama-3.3-70b-versatile",    label:"Llama 3.3 70B (recomendado)"},
-          {id:"llama-3.1-8b-instant",       label:"Llama 3.1 8B instant"},
-          {id:"gemma2-9b-it",               label:"Gemma 2 9B"}
-        ],
-        openrouter:[
-          {id:"meta-llama/llama-3.1-8b-instruct:free",  label:"Llama 3.1 8B (gratis)"},
-          {id:"meta-llama/llama-3.3-70b-instruct:free", label:"Llama 3.3 70B (gratis)"},
-          {id:"mistralai/mistral-7b-instruct:free",      label:"Mistral 7B (gratis)"},
-          {id:"google/gemma-2-9b-it:free",               label:"Gemma 2 9B (gratis)"}
-        ]
-      };
-      function populateModels(prov){
-        var sel=$("jouleAiModel"); sel.innerHTML="";
-        (PROVIDER_MODELS[prov]||PROVIDER_MODELS.nvidia).forEach(function(m){
-          var o=document.createElement("option"); o.value=m.id; o.textContent=m.label+' — '+m.id; sel.appendChild(o);
-        });
-      }
-      populateModels("nvidia");
       $("jouleCfgBtn").addEventListener("click",function(){ $("jouleCfgPane").classList.toggle("open"); });
-      $("jouleAiProvider").addEventListener("change",function(){ populateModels($("jouleAiProvider").value); });
       $("btnJouleAiSave").addEventListener("click",function(){
-        var key=$("jouleAiKeyIn").value.trim(), prov=$("jouleAiProvider").value, model=$("jouleAiModel").value.trim()||(PROVIDER_MODELS[prov]&&PROVIDER_MODELS[prov][0].id)||"";
-        if(!key){ self._showToast("Introduce una API Key"); return; }
-        if(!model){ self._showToast("Selecciona un modelo"); return; }
-        // Detecta si estamos dentro de un iframe (SAC) — las llamadas externas estarán bloqueadas
-        var inSAC = (function(){ try{ return window.self !== window.top; }catch(e){ return true; } })();
-        self._jouleAiKey=key; self._jouleAiProvider=prov; self._jouleAiModel=model;
-        self._$("jouleAiBadge").className="joule-ai-badge on"; self._$("jouleAiBadge").textContent="IA activa";
+        var clientId=$("jouleAiClientId").value.trim();
+        var secret=$("jouleAiKeyIn").value.trim();
+        var authUrl=$("jouleAiAuthUrl").value.trim();
+        var deployId=$("jouleAiDeployId").value.trim();
+        if(!secret){ self._showToast("Introduce el Client Secret"); return; }
+        if(!authUrl){ self._showToast("Introduce el Auth URL"); return; }
+        if(!deployId){ self._showToast("Introduce el Deployment ID"); return; }
+        self._jouleAiClientId=clientId;
+        self._jouleAiKey=secret;
+        self._jouleAiAuthUrl=authUrl;
+        self._jouleAiDeployId=deployId;
+        self._sapToken=null;
+        self._$("jouleAiBadge").className="joule-ai-badge on"; self._$("jouleAiBadge").textContent="IA SAP";
         $("jouleCfgPane").classList.remove("open");
-        if(inSAC){
-          self._jouleHistory.push({text:'&#9888; <strong>Estás dentro de SAC.</strong> El navegador bloquea llamadas externas desde iframes.<br/>Los comandos de acción (crear BUs, escenarios, ajustar parámetros) siguen funcionando.<br/>Para respuestas de IA en lenguaje libre, abre <strong>GitHub Pages</strong> en otra pestaña.',role:"bot"});
-          self._jouleRender();
-        } else {
-          self._showToast("Joule IA activada — "+model);
-        }
+        self._showToast("Joule IA SAP activada");
       });
       $("btnJouleAiOff").addEventListener("click",function(){
-        self._jouleAiKey=""; self._jouleAiPending=false;
+        self._jouleAiKey=""; self._jouleAiClientId=""; self._jouleAiDeployId=""; self._sapToken=null; self._jouleAiPending=false;
         self._$("jouleAiBadge").className="joule-ai-badge off"; self._$("jouleAiBadge").textContent="Base";
-        $("jouleAiKeyIn").value=""; $("jouleCfgPane").classList.remove("open");
+        $("jouleAiKeyIn").value=""; $("jouleAiDeployId").value=""; $("jouleCfgPane").classList.remove("open");
         self._showToast("Joule IA desactivada");
       });
       $("btnHelp").addEventListener("click", function(){ $("helpOverlay").classList.add("open"); });
@@ -876,7 +848,7 @@
       }
 
       if(/ayuda|help|qu[eé] (puedes|sabes|haces)|comandos/.test(m)){
-        respond('&#9670; <strong>Consultas</strong><br/>• "Resumen del portfolio"<br/>• "¿Cuál es el MC I / TTV?"<br/>• "¿Cuál es la mejor BU?"<br/>• "Lista los escenarios"<br/>• "Variables del modelo"<br/><br/>&#9670; <strong>Parámetros</strong><br/>• <em>Inflación al 3%</em><br/>• <em>Comisión al 4%</em><br/>• <em>Pass-through al 60%</em><br/><br/>&#9670; <strong>Escenarios</strong><br/>• <em>Guarda escenario como Plan A</em><br/>• <em>Carga el escenario Budget Base</em><br/><br/>&#9670; <strong>Crear elementos</strong><br/>• <em>Crea BU Cruceros 40 pax 1200</em><br/>• <em>Crea campaña Semana Santa mar-abr +15%</em><br/>• <em>Añade variable Marketing 500 ke</em><br/>• <em>Añade variable Rappel 2% ttv</em><br/>• <em>Añade objetivo MC I 5000</em><br/><br/><span style="font-size:10px;opacity:0.75;">Activa IA real (⚙) para lenguaje libre</span>');
+        respond('&#9670; <strong>Consultas</strong><br/>• "Resumen del portfolio"<br/>• "¿Cuál es el MC I / TTV?"<br/>• "¿Cuál es la mejor BU?"<br/>• "Lista los escenarios"<br/>• "Variables del modelo"<br/><br/>&#9670; <strong>Parámetros</strong><br/>• <em>Inflación al 3%</em><br/>• <em>Comisión al 4%</em><br/>• <em>Pass-through al 60%</em><br/><br/>&#9670; <strong>Escenarios</strong><br/>• <em>Guarda escenario como Plan A</em><br/>• <em>Carga el escenario Budget Base</em><br/><br/>&#9670; <strong>Crear elementos</strong><br/>• <em>Crea BU Cruceros 40 pax 1200</em><br/>• <em>Crea campaña Semana Santa mar-abr +15%</em><br/>• <em>Añade variable Marketing 500 ke</em><br/>• <em>Añade variable Rappel 2% ttv</em><br/>• <em>Añade objetivo MC I 5000</em><br/><br/><span style="font-size:10px;opacity:0.75;">Activa SAP AI Core (⚙) para lenguaje libre</span>');
         return;
       }
 
@@ -974,11 +946,11 @@
       if(/pass.?through/.test(m)&&!/\d/.test(m)){ respond('Escribe: <em>Pass-through al [N]%</em> — ej. <em>Pass-through al 60%</em>'); return; }
 
       // BU creation — acepta cualquier palabra opcional antes de "bu": "crea una nueva/neuva/otra bu..."
-      // Formato: Crea [una/una nueva/...] BU [nombre] [N] pax [ASP]
-      var mBu=msg.match(/(?:crea|nueva|a[ñn]ade)\s+(?:una?\s+)?(?:\w+\s+)?bu\s+(?:llamada?\s+)?["']?([^0-9"'\n]+?)["']?[,\s]+(?:con\s+)?(\d+)\s*(?:k\s*)?pax[,\s]+(?:y\s*)?(?:asp\s*)?(\d+)/i);
+      // Formato: Crea [una/...] BU [nombre] [N] [pax] [ASP]  — "pax" es opcional
+      var mBu=msg.match(/(?:crea|nueva|a[ñn]ade)\s+(?:una?\s+)?(?:\w+\s+)?bu\s+(?:llamada?\s+)?["']?([^0-9"'\n]+?)["']?[,\s]+(?:con\s+)?(\d+)\s*k?\s*(?:pax)?[\s,]+(?:y\s*)?(?:asp\s*)?(\d+)/i);
       if(mBu){
-        var buNm=mBu[1].trim().replace(/,$/,''), buPax=parseInt(mBu[2],10), buAsp=parseInt(mBu[3],10);
-        var buId2="BU"+(this._nextBuNum++), mix2={};
+        var buNm=mBu[1].trim().replace(/,$/,'').replace(/^(de\s+el|del|de\s+las?|de\s+los|de|la|el|los|las|un|una)\s+/i,'');
+        var buPax=parseInt(mBu[2],10), buAsp=parseInt(mBu[3],10);
         var eq2=Math.floor(100/this._channels.length);
         this._channels.forEach(function(c,i){mix2[c.id]=i===0?(100-eq2*(self._channels.length-1)):eq2;});
         this._bus.push({id:buId2,name:buNm,active:true,core:false,paxK:buPax,maxPaxK:Math.max(200,Math.round(buPax*2.5)),asp:buAsp,maxAsp:Math.max(1500,Math.round(buAsp*2)),channelMix:mix2});
@@ -1055,18 +1027,6 @@
       }
 
       if(this._jouleAiKey){
-        // Si en SAC (iframe) no llamar al LLM — mostrar comandos locales disponibles
-        var inSAC2=(function(){ try{ return window.self !== window.top; }catch(e){ return true; } })();
-        if(inSAC2){
-          respond('No reconocí ese comando. Dentro de SAC la IA externa no está disponible, pero estos comandos funcionan siempre:<br/>'
-            +'• <em>Inflación al N%</em> · <em>Comisión al N%</em> · <em>Pass-through al N%</em><br/>'
-            +'• <em>Crea BU [nombre] [N] pax [ASP]</em><br/>'
-            +'• <em>Crea campaña [nombre] mes-mes ±N%</em><br/>'
-            +'• <em>Añade variable [nombre] [val] ke</em><br/>'
-            +'• <em>Guarda/Carga escenario [nombre]</em><br/>'
-            +'• <em>Resumen</em> · <em>Escenarios</em> · <em>Variables del modelo</em>');
-          return;
-        }
         this._jouleCallAI(msg,respond); return;
       }
       respond('No he entendido esa consulta.<br/>Escribe <strong>ayuda</strong> para ver todos los comandos disponibles.<br/>Activa un modelo de IA (⚙) para respuestas en lenguaje libre.');
@@ -1604,45 +1564,62 @@
 
     _jouleCallAI(msg, respond) {
       if(this._jouleAiPending){respond('&#9670; Ya hay una consulta en curso, espera un momento.');return;}
-      // Detecta iframe SAC antes de intentar fetch — evita el error CORS
-      var inSAC=(function(){ try{ return window.self !== window.top; }catch(e){ return true; } })();
-      if(inSAC){
-        respond('&#9888; <strong>Dentro de SAC las llamadas externas están bloqueadas por CSP.</strong><br/>Los comandos de acción (crear BU, escenarios, cambiar parámetros) funcionan sin IA.<br/>Para respuestas en lenguaje libre, abre <a href="https://enriquezmou-oss.github.io/veci-margin-simulator/" target="_blank" style="color:#0070f2;">GitHub Pages</a> en otra pestaña y activa la clave allí.');
-        return;
-      }
+      if(!this._jouleAiDeployId){ respond('&#9888; Falta el Deployment ID. Configura en &#9881;.'); return; }
       var self=this, t=this._calcTotals();
-      var URLS={nvidia:'https://integrate.api.nvidia.com/v1/chat/completions',groq:'https://api.groq.com/openai/v1/chat/completions',openrouter:'https://openrouter.ai/api/v1/chat/completions'};
-      var url=URLS[this._jouleAiProvider]||URLS.nvidia;
       var history=this._jouleHistory.slice(-6).filter(function(m){return !m._pending;}).map(function(m){return {role:m.role==='user'?'user':'assistant',content:m.text.replace(/<[^>]*>/g,'')};});
       this._jouleAiPending=true;
       var pendingIdx=this._jouleHistory.length;
-      this._jouleHistory.push({text:'<em style="opacity:.65">&#9670; Pensando&hellip;</em>',role:'bot',_pending:true});
+      this._jouleHistory.push({text:'<em style="opacity:.65">&#9670; Consultando SAP AI&hellip;</em>',role:'bot',_pending:true});
       this._jouleRender();
-      fetch(url,{
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+this._jouleAiKey},
-        body:JSON.stringify({model:this._jouleAiModel,messages:[{role:'system',content:this._jouleSystemPrompt(t)}].concat(history).concat([{role:'user',content:msg}]),temperature:0.4,max_tokens:400,stream:false})
-      })
-      .then(function(r){if(!r.ok)return r.json().then(function(e){throw new Error(r.status+': '+(e.message||(e.error&&e.error.message)||'Error'));});return r.json();})
+      var aiApiUrl='https://api.ai.prod.eu-central-1.aws.ml.hana.ondemand.com';
+      var deployId=this._jouleAiDeployId;
+      var messages=[{role:'system',content:this._jouleSystemPrompt(t)}].concat(history).concat([{role:'user',content:msg}]);
+      function callAI(token){
+        return fetch(aiApiUrl+'/v2/inference/deployments/'+deployId+'/chat/completions',{
+          method:'POST',
+          headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'AI-Resource-Group':'default'},
+          body:JSON.stringify({messages:messages,temperature:0.4,max_tokens:400,stream:false})
+        });
+      }
+      function getToken(){
+        if(self._sapToken&&self._sapToken.expires_at>Date.now()+60000){
+          return Promise.resolve(self._sapToken.access_token);
+        }
+        var authUrl=self._jouleAiAuthUrl;
+        if(!authUrl) return Promise.reject(new Error('Falta Auth URL. Configura en ⚙'));
+        var creds=btoa(self._jouleAiClientId+':'+self._jouleAiKey);
+        return fetch(authUrl+'/oauth/token',{
+          method:'POST',
+          headers:{'Authorization':'Basic '+creds,'Content-Type':'application/x-www-form-urlencoded'},
+          body:'grant_type=client_credentials'
+        })
+        .then(function(r){return r.json();})
+        .then(function(td){
+          if(!td.access_token) throw new Error('OAuth: no se recibió access_token');
+          self._sapToken={access_token:td.access_token,expires_at:Date.now()+(td.expires_in||3600)*1000};
+          return td.access_token;
+        });
+      }
+      getToken()
+      .then(function(token){return callAI(token);})
+      .then(function(r){if(!r.ok)return r.json().then(function(e){throw new Error(r.status+': '+(e.message||(e.error&&e.error.message)||JSON.stringify(e)));});return r.json();})
       .then(function(data){
         self._jouleAiPending=false;
         self._jouleHistory.splice(pendingIdx,1);
         var txt=data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
-        if(!txt){respond('Respuesta vacía del modelo. Verifica el modelo en &#9881;.');return;}
+        if(!txt){respond('Respuesta vac&iacute;a. Verifica el Deployment ID en &#9881;.');return;}
         respond(txt.replace(/\n/g,'<br/>'));
       })
       .catch(function(err){
         self._jouleAiPending=false;
         self._jouleHistory.splice(pendingIdx,1);
+        self._sapToken=null;
         var e=String(err.message||err);
-        if(/401/.test(e)) respond('&#9888; API Key inválida o expirada. Verifica en <strong>&#9881;</strong>.');
-        else if(/400/.test(e)) respond('&#9888; Modelo descomisionado (400). Selecciona otro en &#9881; — para Groq prueba: <em>llama-3.3-70b-versatile</em> o <em>gemma2-9b-it</em>.');
-        else if(/429/.test(e)) respond('&#9888; Límite de peticiones alcanzado. Espera unos segundos.');
-        else if(/404/.test(e)){
-          var sugg={groq:'<em>llama-3.3-70b-versatile</em> o <em>gemma2-9b-it</em>',nvidia:'<em>meta/llama-3.1-8b-instruct</em> o <em>meta/llama-3.3-70b-instruct</em>',openrouter:'<em>meta-llama/llama-3.1-8b-instruct:free</em>'};
-          respond('&#9888; Modelo no encontrado (404). Puede haber sido reemplazado.<br/>Prueba en &#9881; con: '+(sugg[self._jouleAiProvider]||'otro modelo disponible en el proveedor')+'.');
-        }
-        else if(/fetch|network|Failed|blocked|CSP|Content Security/i.test(e)) respond('&#9888; <strong>Llamada bloqueada.</strong> Si estás en SAC, el CSP impide llamadas externas desde iframes.<br/>Abre <a href="https://enriquezmou-oss.github.io/veci-margin-simulator/" target="_blank" style="color:#0070f2;">GitHub Pages</a> en otra pestaña para usar la IA directamente.');
+        if(/401|unauthorized/i.test(e)) respond('&#9888; Client Secret inv&aacute;lido o expirado. Verifica en &#9881;.');
+        else if(/403/.test(e)) respond('&#9888; Sin permisos. Verifica Client ID y Deployment ID en &#9881;.');
+        else if(/404/.test(e)) respond('&#9888; Deployment ID no encontrado (404). Verifica en &#9881;.');
+        else if(/429/.test(e)) respond('&#9888; L&iacute;mite de peticiones. Espera unos segundos.');
+        else if(/fetch|network|Failed|blocked|CORS|CSP|Content Security/i.test(e)) respond('&#9888; <strong>Llamada bloqueada (CORS/red).</strong> SAP AI Core puede no permitir llamadas desde este dominio.<br/>Verifica la configuraci&oacute;n CORS en BTP.');
         else respond('&#9888; Error: '+escHtml(e));
       });
     }
