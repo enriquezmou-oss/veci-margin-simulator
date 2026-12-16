@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.7.2";
+  var VERSION = "3.7.3";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -972,6 +972,7 @@
       if(mBu){
         var buNm=mBu[1].trim().replace(/,$/,'').replace(/^(de\s+el|del|de\s+las?|de\s+los|de|la|el|los|las|un|una)\s+/i,'');
         var buPax=parseInt(mBu[2],10), buAsp=parseInt(mBu[3],10);
+        var buId2="BU_"+Date.now(), mix2={};
         var eq2=Math.floor(100/this._channels.length);
         this._channels.forEach(function(c,i){mix2[c.id]=i===0?(100-eq2*(self._channels.length-1)):eq2;});
         this._bus.push({id:buId2,name:buNm,active:true,core:false,paxK:buPax,maxPaxK:Math.max(200,Math.round(buPax*2.5)),asp:buAsp,maxAsp:Math.max(1500,Math.round(buAsp*2)),channelMix:mix2});

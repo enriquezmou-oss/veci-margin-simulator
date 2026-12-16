@@ -7,7 +7,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
-## [3.7.2] — Diciembre 2026
+## [3.7.3] — Diciembre 2026
+
+### Corregido
+
+- **Joule — creación de BU**: error `mix2 is not defined` al ejecutar "crea nueva bu". Variables `buId2` y `mix2` no se declaraban antes de usarlas.
+
+---
+
+
 
 ### Mejorado
 
