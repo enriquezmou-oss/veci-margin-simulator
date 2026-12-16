@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.7.3";
+  var VERSION = "3.7.4";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -28,7 +28,11 @@
   var OUTLIER_IDX = [10];
   var HIST_LABELS = ["Ene24","Feb24","Mar24","Abr24","May24","Jun24","Jul24","Ago24","Sep24","Oct24","Nov24","Dic24",
                      "Ene25","Feb25","Mar25","Abr25","May25","Jun25","Jul25","Ago25","Sep25","Oct25","Nov25","Dic25"];
-  var FCST_LABELS = ["Ene26","Feb26","Mar26","Abr26","May26","Jun26","Jul26","Ago26","Sep26","Oct26","Nov26","Dic26"];
+  var FCST_LABELS = (function(){
+    var months=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"], out=[];
+    for(var h=0;h<60;h++){out.push(months[h%12]+(2026+Math.floor(h/12)).toString().slice(2));}
+    return out;
+  })();
 
   function hwMultiplicative(data, alpha, beta, gamma, horizon) {
     var m = 12, n = data.length;
@@ -550,7 +554,10 @@
         <span style="font-weight:700;color:#0a2e5c;">Periodo:</span>
         <label>Desde: <select id="dateFrom"></select></label>
         <label>Hasta: <select id="dateTo"></select></label>
-        <button class="btn btn-ghost" id="btnDateReset" style="font-size:11px;padding:4px 9px;">Todo (36m)</button>
+        <button class="btn btn-ghost" id="btnHor1" style="font-size:11px;padding:4px 9px;">1A</button>
+        <button class="btn btn-ghost" id="btnHor3" style="font-size:11px;padding:4px 9px;">3A</button>
+        <button class="btn btn-ghost" id="btnHor5" style="font-size:11px;padding:4px 9px;">5A</button>
+        <button class="btn btn-ghost" id="btnDateReset" style="font-size:11px;padding:4px 9px;">Todo</button>
       </div>
       <svg id="fcstChart" viewBox="0 0 700 260" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
       <div style="margin-top:12px;">
@@ -690,7 +697,8 @@
       this._renameTargetId = null;
       this._editingScenId = null;
       this._dateFrom = 0;
-      this._dateTo = ALL_LABELS.length - 1;
+      this._dateTo = 35;   // 24 hist + 12 fcst por defecto
+      this._fcstHorizon = 12; // 1A por defecto
       this._jouleHistory = [{text:'&#9670; Hola, soy <strong>Joule</strong>. Puedo responder preguntas sobre el portfolio y ejecutar acciones directamente en el simulador.<br/>Escribe <strong>ayuda</strong> para ver todo lo que puedo hacer. Pulsa <strong>&#9881;</strong> para activar <strong>SAP BTP AI Core</strong>.',role:"bot"}];
       this._jouleAiKey=""; this._jouleAiClientId=""; this._jouleAiAuthUrl=""; this._jouleAiDeployId=""; this._jouleAiPending=false; this._sapToken=null;
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
@@ -807,7 +815,11 @@
       });
       $("dateFrom").addEventListener("change", function(e){ self._dateFrom=Number(e.target.value); if(self._dateTo<self._dateFrom) { self._dateTo=Math.min(self._dateFrom+5, ALL_LABELS.length-1); $("dateTo").value=self._dateTo; } self._renderForecast(); });
       $("dateTo").addEventListener("change", function(e){ self._dateTo=Number(e.target.value); if(self._dateFrom>self._dateTo) { self._dateFrom=Math.max(self._dateTo-5,0); $("dateFrom").value=self._dateFrom; } self._renderForecast(); });
-      $("btnDateReset").addEventListener("click", function(){ self._dateFrom=0; self._dateTo=ALL_LABELS.length-1; $("dateFrom").value=0; $("dateTo").value=ALL_LABELS.length-1; self._renderForecast(); });
+      function setHorizon(h){ self._fcstHorizon=h; self._dateFrom=0; self._dateTo=23+h; $("dateFrom").value=0; $("dateTo").value=23+h; self._renderForecast(); }
+      $("btnHor1").addEventListener("click", function(){ setHorizon(12); });
+      $("btnHor3").addEventListener("click", function(){ setHorizon(36); });
+      $("btnHor5").addEventListener("click", function(){ setHorizon(60); });
+      $("btnDateReset").addEventListener("click", function(){ setHorizon(self._fcstHorizon); });
       $("smoothToggle").addEventListener("click", function(){ self._smoothOutliers=!self._smoothOutliers; $("smoothToggle").classList.toggle("active",self._smoothOutliers); self._renderForecast(); });
       $("easterToggle").addEventListener("click", function(){
         self._easterState=(self._easterState+1)%3;
@@ -1057,7 +1069,7 @@
     _initDateSelectors() {
       var df=this._$("dateFrom"), dt=this._$("dateTo");
       ALL_LABELS.forEach(function(lbl,i){ var o=document.createElement("option"); o.value=i; o.textContent=lbl; df.appendChild(o); var o2=document.createElement("option"); o2.value=i; o2.textContent=lbl; dt.appendChild(o2); });
-      df.value=0; dt.value=ALL_LABELS.length-1;
+      df.value=0; dt.value=35;
     }
 
     _saveScenario(name, silent) {
@@ -1419,7 +1431,7 @@
     }
 
     _renderForecast() {
-      var data=this._getWorkingData(), hwP=this._hwParams, dhP=this._dhParams, horizon=12;
+      var data=this._getWorkingData(), hwP=this._hwParams, dhP=this._dhParams, horizon=this._fcstHorizon;
       var rawForecasts={hw:hwMultiplicative(data,hwP.alpha,hwP.beta,hwP.gamma,horizon),dh:dampedHolt(data,dhP.alpha,dhP.beta,dhP.phi,horizon),ols:olsSeasonal(data,horizon),wma:wmaSeasonal(data,horizon)};
       var activeForEns=[]; ["hw","dh","ols","wma"].forEach(function(k){if(rawForecasts[k])activeForEns.push(rawForecasts[k]);}); rawForecasts.ens=ensembleForecast(activeForEns);
       var baseTtv=this._calcTotals().totTtv, histAvg=data.reduce(function(s,v){return s+v;},0)/data.length, scaleFactor=histAvg>0?baseTtv/(histAvg*12):1;
@@ -1444,7 +1456,7 @@
         var aColor=ALGO_COLORS[this._bestAlgo];
         var gradId="fcstGrad_"+this._bestAlgo; defIds.push('<linearGradient id="'+gradId+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+aColor+'" stop-opacity="0.25"/><stop offset="100%" stop-color="'+aColor+'" stop-opacity="0.03"/></linearGradient>');
         var areaTop=[], i95u=[],i95l=[],i80u=[],i80l=[];
-        for(var i=Math.max(z[0],24);i<=Math.min(z[1],35);i++){var v=bestFcst[i-24];i95u.push([xP(i),yP(v*1.16)]);i95l.push([xP(i),yP(v*0.84)]);i80u.push([xP(i),yP(v*1.08)]);i80l.push([xP(i),yP(v*0.92)]);areaTop.push([xP(i),yP(v)]);}
+        for(var i=Math.max(z[0],24);i<=Math.min(z[1],24+bestFcst.length-1);i++){var v=bestFcst[i-24];i95u.push([xP(i),yP(v*1.16)]);i95l.push([xP(i),yP(v*0.84)]);i80u.push([xP(i),yP(v*1.08)]);i80l.push([xP(i),yP(v*0.92)]);areaTop.push([xP(i),yP(v)]);}
         if(areaTop.length){
           var polyPts95=i95u.map(function(p){return p[0]+","+p[1];}).concat(i95l.slice().reverse().map(function(p){return p[0]+","+p[1];})).join(" ");
           var polyPts80=i80u.map(function(p){return p[0]+","+p[1];}).concat(i80l.slice().reverse().map(function(p){return p[0]+","+p[1];})).join(" ");
@@ -1462,7 +1474,7 @@
       var self=this;
       ["hw","dh","ols","wma","ens"].forEach(function(k){ if(!self._activeAlgos[k]||!forecasts[k])return;
         var pts=[]; if(z[0]<=23&&z[1]>=24&&actPts.length) pts.push(actPts[actPts.length-1]);
-        for(var i=Math.max(z[0],24);i<=Math.min(z[1],35);i++) pts.push([xP(i),yP(forecasts[k][i-24])]);
+        for(var i=Math.max(z[0],24);i<=Math.min(z[1],24+forecasts[k].length-1);i++) pts.push([xP(i),yP(forecasts[k][i-24])]);
         if(pts.length<2)return;
         var isBest=(k===self._bestAlgo);
         var dFcst=mkBezier(pts); out.push('<path d="'+dFcst+'" fill="none" stroke="'+ALGO_COLORS[k]+'" stroke-width="'+(isBest?"2":"1.5")+'" stroke-dasharray="'+(isBest?"none":"6,3")+'"/>');

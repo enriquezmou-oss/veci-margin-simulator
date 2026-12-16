@@ -7,7 +7,18 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
-## [3.7.3] — Diciembre 2026
+## [3.7.4] — Diciembre 2026
+
+### Añadido
+
+- **Forecast multi-horizonte**: botones **1A** (12m), **3A** (36m), **5A** (60m) en la barra de periodo del gráfico de Forecast & Planning.
+- Horizonte por defecto: 1A. Cambiar a 3A o 5A recalcula el forecast con el nuevo horizonte y actualiza los selectores Desde/Hasta.
+- `FCST_LABELS` ahora cubre 60 meses (Ene26–Dic30). Los selectores permiten navegar hasta Dic30.
+- El área de confianza (bandas 80%/95%) y las líneas de algoritmos se extienden automáticamente al horizonte seleccionado.
+
+---
+
+
 
 ### Corregido
 
