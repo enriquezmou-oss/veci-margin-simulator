@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.7.1";
+  var VERSION = "3.7.2";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -608,6 +608,15 @@
     <div class="help-overlay" id="helpOverlay">
       <div class="help-panel">
         <h2>Gu&iacute;a de uso &mdash; Simulador Comercial P&times;Q &amp; Margen <button class="btn btn-ghost" id="btnHelpClose" style="font-size:12px;padding:4px 12px;">&times; Cerrar</button></h2>
+        <div class="help-section" style="background:#e8f4ff;border-radius:8px;padding:10px 14px;margin-bottom:16px;border-left:4px solid #005BD3;">
+          <h3 style="color:#005BD3;margin-top:0;">&#128994; Novedades &mdash; v3.7 (Diciembre 2026)</h3>
+          <ul style="margin:4px 0 0 0;">
+            <li><strong>Joule IA conectada a SAP BTP AI Core</strong>: las respuestas en lenguaje libre ya no dependen de proveedores externos. Backend &uacute;nico en la plataforma SAP.</li>
+            <li>Flujo <strong>OAuth2 autom&aacute;tico</strong>: el widget obtiene y renueva el Bearer token sin intervenci&oacute;n manual. El token caduca con la sesi&oacute;n.</li>
+            <li>Las credenciales se guardan <strong>solo en memoria de sesi&oacute;n</strong> y no se escriben en ning&uacute;n sitio.</li>
+            <li>Creaci&oacute;n de BUs mejorada: la palabra &ldquo;pax&rdquo; es opcional y los art&iacute;culos/preposiciones iniciales se eliminan autom&aacute;ticamente del nombre.</li>
+          </ul>
+        </div>
         <div class="help-section"><h3>&#127919; Objetivos Comerciales</h3><p>Define KPIs objetivo con nombre y valor. El sem&aacute;foro indica el cumplimiento: verde ≥ 90%, &aacute;mbar 70-90%, rojo &lt; 70%. Pulsa <strong>+ Nuevo objetivo</strong> para a&ntilde;adir m&eacute;tricas personalizadas (MC I, TTV, Pax).</p></div>
         <div class="help-section"><h3>&#128203; Escenarios</h3><ul><li><strong>+ Guardar:</strong> captura el estado actual con un nombre libre.</li><li><strong>&#8635; Cargar:</strong> restaura los sliders y par&aacute;metros de ese snapshot.</li><li><strong>&#8679; Actualizar:</strong> sobreescribe el snapshot con el estado actual (si lo has modificado).</li><li><strong>&#9998; Renombrar:</strong> cambia el nombre sin tocar los datos guardados.</li><li><strong>&times;:</strong> elimina el escenario (el primero, Budget Base, es permanente).</li></ul><p>La tabla de comparativa muestra TTV, Venta Neta, MC I, % Margen, Pax y &Delta;MC I de cada escenario.</p></div>
         <div class="help-section"><h3>&#128200; KPIs y comparativa</h3><p>La tabla <strong>Comparativa vs todos los escenarios</strong> se muestra autom&aacute;ticamente cuando hay escenarios guardados. Muestra el delta absoluto y porcentual del estado actual vs cada escenario: verde = mejora, rojo = deterioro.</p></div>
@@ -619,11 +628,23 @@
         <div class="help-section"><h3>&#128200; Forecast &amp; Planning</h3><ul><li>Selecciona el <strong>periodo</strong> con los desplegables Desde/Hasta (36 puntos de datos: 24m hist&oacute;ricos + 12m forecast).</li><li>Activa m&uacute;ltiples <strong>algoritmos</strong> para ver sus proyecciones superpuestas. El mejor ajuste (menor MAPE) se muestra en l&iacute;nea continua.</li><li><strong>Suavizar At&iacute;picos:</strong> reemplaza valores at&iacute;picos por interpolaci&oacute;n.</li><li><strong>Sem. Santa M&oacute;vil:</strong> aplica un factor estacional de ±8% en marzo o abril.</li><li><strong>Backtesting:</strong> eval&uacute;a cada algoritmo contra los &uacute;ltimos 6 meses reales. Pulsa <strong>Aplicar</strong> en el mejor.</li><li><strong>Modo Experto:</strong> ajusta manualmente α/β/γ/φ de Holt-Winters y Damped Holt, o usa <strong>Auto-calibrar</strong> (48 combinaciones).</li><li><strong>Campa&ntilde;as:</strong> define rangos de meses con un % de variaci&oacute;n sobre el forecast base (ej. &ldquo;Black Friday Nov +15%&rdquo;).</li></ul></div>
         <div class="help-section"><h3>&#128269; Goal Seek</h3><p>Calcula qu&eacute; % de ajuste en Volumen Pax o Tarifa ASP se necesita para alcanzar un MC I objetivo. Pulsa <strong>Aplicar al Simulador</strong> para trasladar la soluci&oacute;n a los sliders.</p></div>
         <div class="help-section"><h3>&#127861; PVM Bridge</h3><p>Descompone la variaci&oacute;n de MC I frente al escenario de referencia en 5 efectos: Volumen, Precio, Mix Canal, Nuevas BUs y COGS/Comisiones. La suma de los 5 efectos es igual al &Delta;MC I exacto.</p></div>
-        <div class="help-section"><h3>&#9670; Joule &mdash; Asistente IA</h3><p>Pulsa el bot&oacute;n morado <strong>Joule</strong> (barra superior). Puedes hacer consultas en lenguaje natural o ejecutar acciones directamente. Escribe <strong>ayuda</strong> dentro de Joule para ver todos los comandos. Activa un modelo de IA real pulsando <strong>&#9881;</strong> para respuestas en lenguaje libre.</p>
+        <div class="help-section"><h3>&#9670; Joule &mdash; Asistente IA (SAP BTP AI Core)</h3>
+        <p>Pulsa el bot&oacute;n morado <strong>Joule</strong> (barra superior). Sin configuraci&oacute;n extra puedes ejecutar <strong>comandos locales</strong> (crear BUs, escenarios, variables). Para respuestas en <strong>lenguaje libre</strong> activa SAP BTP AI Core pulsando <strong>&#9881;</strong>.</p>
+        <div style="background:#f0f8e8;border-radius:6px;padding:8px 12px;margin:8px 0;border-left:3px solid #107e3e;">
+          <strong style="font-size:11.5px;color:#107e3e;">&#9881; C&oacute;mo configurar SAP BTP AI Core</strong>
+          <ol style="margin:4px 0 0 0;padding-left:18px;font-size:11.5px;">
+            <li>En el panel &#9881; introduce tu <strong>Client ID</strong> (empieza por <code>sb-</code>).</li>
+            <li>Introduce el <strong>Client Secret</strong> de tu instancia BTP.</li>
+            <li>Introduce el <strong>Auth URL</strong>: <code>https://xxxx.authentication.eu10.hana.ondemand.com</code></li>
+            <li>Introduce el <strong>Deployment ID</strong> de tu despliegue de modelo (p.ej. <code>d91e28ad…</code>).</li>
+            <li>Pulsa <strong>Activar IA SAP</strong>. El badge cambia a <em>IA SAP</em> (verde).</li>
+          </ol>
+          <p style="margin:4px 0 0 0;font-size:11px;color:#555;">Las credenciales viven solo en memoria de sesi&oacute;n. Se descartan al recargar la p&aacute;gina.</p>
+        </div>
         <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px;">
           <thead><tr style="background:#e8f0fe;"><th style="padding:5px 8px;text-align:left;">Comando (escríbelo tal cual)</th><th style="padding:5px 8px;text-align:left;">Qué hace</th></tr></thead>
           <tbody>
-            <tr><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Crea BU Cruceros 40 pax 1200</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Nueva BU con 40k pax y ASP 1200€</td></tr>
+            <tr><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Crea BU Cruceros 40 pax 1200</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Nueva BU con 40k pax y ASP 1200€ (&ldquo;pax&rdquo; es opcional)</td></tr>
             <tr style="background:#fafbfc;"><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Crea campaña Semana Santa mar-abr +15%</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Campaña de forecast mar–abr +15%</td></tr>
             <tr><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Añade variable Marketing 500 ke</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Coste fijo 500 k€ en Variables del Modelo</td></tr>
             <tr style="background:#fafbfc;"><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;"><code>Añade variable Rappel 2% ttv</code></td><td style="padding:4px 8px;border-bottom:1px solid #eef2f6;">Coste variable 2% sobre TTV</td></tr>

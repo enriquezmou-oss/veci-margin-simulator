@@ -7,7 +7,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
-## [3.7.1] — Diciembre 2026
+## [3.7.2] — Diciembre 2026
+
+### Mejorado
+
+- **Panel de ayuda — Novedades v3.7**: sección destacada al abrir `?` con resumen de cambios de esta versión.
+- **Panel de ayuda — Joule SAP BTP AI Core**: instrucciones paso a paso para configurar Client ID, Client Secret, Auth URL y Deployment ID. Aclaración de que las credenciales viven solo en memoria de sesión.
+- **Joule — tabla de comandos**: nota añadida de que "pax" es opcional en la creación de BU.
+
+---
+
+
 
 ### Corregido / Mejorado
 
