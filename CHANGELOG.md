@@ -7,7 +7,20 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
-## [3.7.4] — Diciembre 2026
+## [3.7.5] — Diciembre 2026
+
+### Mejorado
+
+- **Forecast hasta 2050**: el horizonte de forecast se extiende hasta Diciembre de 2050 (300 meses proyectados).
+- **Selectores por año**: los desplegables Desde/Hasta ahora muestran años (2024–2050) en lugar de meses individuales, mucho más manejable para horizontes largos.
+- **Botón 10A** añadido (2024–2035) junto a 1A/3A/5A/Todo.
+- **Todo** = rango completo 2024–2050.
+- **Eje-X adaptativo**: etiquetas trimestrales (< 2 años), semestrales (2–5 años) o anuales (> 5 años).
+- El botón activo se resalta en azul oscuro.
+
+---
+
+
 
 ### Añadido
 

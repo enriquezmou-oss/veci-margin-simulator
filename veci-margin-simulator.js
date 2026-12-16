@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.7.4";
+  var VERSION = "3.7.5";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -30,7 +30,7 @@
                      "Ene25","Feb25","Mar25","Abr25","May25","Jun25","Jul25","Ago25","Sep25","Oct25","Nov25","Dic25"];
   var FCST_LABELS = (function(){
     var months=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"], out=[];
-    for(var h=0;h<60;h++){out.push(months[h%12]+(2026+Math.floor(h/12)).toString().slice(2));}
+    for(var h=0;h<300;h++){out.push(months[h%12]+(2026+Math.floor(h/12)).toString().slice(2));}
     return out;
   })();
 
@@ -188,6 +188,7 @@
       .btn-add   { background:#107e3e; color:#fff; }
       .btn-ghost { background:#fff; color:#0a2e5c; border:1px solid #c5d0db; }
       .btn-ghost:hover { background:#eef4fb; }
+      .btn-hor-active { background:#0a2e5c !important; color:#fff !important; border-color:#0a2e5c !important; }
       .btn-danger { background:#fff; color:#bb0000; border:1px solid #f0c0c0; padding:3px 7px; font-size:10.5px; border-radius:4px; cursor:pointer; }
       .btn-danger:hover { background:#fdecec; }
       .card-box { background:#fff; border:1px solid #d9e0e8; border-radius:8px; padding:12px 14px; margin-bottom:10px; }
@@ -552,11 +553,12 @@
       </div>
       <div class="date-nav-bar">
         <span style="font-weight:700;color:#0a2e5c;">Periodo:</span>
-        <label>Desde: <select id="dateFrom"></select></label>
-        <label>Hasta: <select id="dateTo"></select></label>
-        <button class="btn btn-ghost" id="btnHor1" style="font-size:11px;padding:4px 9px;">1A</button>
+        <label>Desde: <select id="yearFrom"></select></label>
+        <label>Hasta: <select id="yearTo"></select></label>
+        <button class="btn btn-ghost btn-hor-active" id="btnHor1" style="font-size:11px;padding:4px 9px;">1A</button>
         <button class="btn btn-ghost" id="btnHor3" style="font-size:11px;padding:4px 9px;">3A</button>
         <button class="btn btn-ghost" id="btnHor5" style="font-size:11px;padding:4px 9px;">5A</button>
+        <button class="btn btn-ghost" id="btnHor10" style="font-size:11px;padding:4px 9px;">10A</button>
         <button class="btn btn-ghost" id="btnDateReset" style="font-size:11px;padding:4px 9px;">Todo</button>
       </div>
       <svg id="fcstChart" viewBox="0 0 700 260" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto;display:block;"></svg>
@@ -697,8 +699,7 @@
       this._renameTargetId = null;
       this._editingScenId = null;
       this._dateFrom = 0;
-      this._dateTo = 35;   // 24 hist + 12 fcst por defecto
-      this._fcstHorizon = 12; // 1A por defecto
+      this._dateTo = 35;   // 24 hist + 12 fcst por defecto (1A)
       this._jouleHistory = [{text:'&#9670; Hola, soy <strong>Joule</strong>. Puedo responder preguntas sobre el portfolio y ejecutar acciones directamente en el simulador.<br/>Escribe <strong>ayuda</strong> para ver todo lo que puedo hacer. Pulsa <strong>&#9881;</strong> para activar <strong>SAP BTP AI Core</strong>.',role:"bot"}];
       this._jouleAiKey=""; this._jouleAiClientId=""; this._jouleAiAuthUrl=""; this._jouleAiDeployId=""; this._jouleAiPending=false; this._sapToken=null;
       this._shadowRoot.getElementById("sapLogo").innerHTML = SAP_LOGO_SVG;
@@ -813,13 +814,22 @@
           chip.classList.toggle("active",self._activeAlgos[algo]); self._renderForecast();
         });
       });
-      $("dateFrom").addEventListener("change", function(e){ self._dateFrom=Number(e.target.value); if(self._dateTo<self._dateFrom) { self._dateTo=Math.min(self._dateFrom+5, ALL_LABELS.length-1); $("dateTo").value=self._dateTo; } self._renderForecast(); });
-      $("dateTo").addEventListener("change", function(e){ self._dateTo=Number(e.target.value); if(self._dateFrom>self._dateTo) { self._dateFrom=Math.max(self._dateTo-5,0); $("dateFrom").value=self._dateFrom; } self._renderForecast(); });
-      function setHorizon(h){ self._fcstHorizon=h; self._dateFrom=0; self._dateTo=23+h; $("dateFrom").value=0; $("dateTo").value=23+h; self._renderForecast(); }
-      $("btnHor1").addEventListener("click", function(){ setHorizon(12); });
-      $("btnHor3").addEventListener("click", function(){ setHorizon(36); });
-      $("btnHor5").addEventListener("click", function(){ setHorizon(60); });
-      $("btnDateReset").addEventListener("click", function(){ setHorizon(self._fcstHorizon); });
+      function yToIdx(year,end){ var i=(year-2024)*12; return end?(i+11):i; }
+      function setYearRange(fromY,toY){
+        var f=yToIdx(fromY,false), t=yToIdx(toY,true);
+        f=Math.max(0,Math.min(f,ALL_LABELS.length-1)); t=Math.max(f,Math.min(t,ALL_LABELS.length-1));
+        self._dateFrom=f; self._dateTo=t;
+        self._$("yearFrom").value=fromY; self._$("yearTo").value=toY;
+        self._renderForecast();
+      }
+      function markHorBtn(id){ ["btnHor1","btnHor3","btnHor5","btnHor10","btnDateReset"].forEach(function(b){ var el=self._$(b); if(el){el.classList.remove("btn-hor-active");} }); var a=self._$(id); if(a)a.classList.add("btn-hor-active"); }
+      $("yearFrom").addEventListener("change",function(e){ var fy=Number(e.target.value),ty=Number(self._$("yearTo").value); if(ty<fy)ty=fy; setYearRange(fy,ty); markHorBtn(""); });
+      $("yearTo").addEventListener("change",function(e){ var ty=Number(e.target.value),fy=Number(self._$("yearFrom").value); if(fy>ty)fy=ty; setYearRange(fy,ty); markHorBtn(""); });
+      $("btnHor1").addEventListener("click",function(){ setYearRange(2024,2026); markHorBtn("btnHor1"); });
+      $("btnHor3").addEventListener("click",function(){ setYearRange(2024,2028); markHorBtn("btnHor3"); });
+      $("btnHor5").addEventListener("click",function(){ setYearRange(2024,2030); markHorBtn("btnHor5"); });
+      $("btnHor10").addEventListener("click",function(){ setYearRange(2024,2035); markHorBtn("btnHor10"); });
+      $("btnDateReset").addEventListener("click",function(){ setYearRange(2024,2050); markHorBtn("btnDateReset"); });
       $("smoothToggle").addEventListener("click", function(){ self._smoothOutliers=!self._smoothOutliers; $("smoothToggle").classList.toggle("active",self._smoothOutliers); self._renderForecast(); });
       $("easterToggle").addEventListener("click", function(){
         self._easterState=(self._easterState+1)%3;
@@ -1067,9 +1077,12 @@
     }
 
     _initDateSelectors() {
-      var df=this._$("dateFrom"), dt=this._$("dateTo");
-      ALL_LABELS.forEach(function(lbl,i){ var o=document.createElement("option"); o.value=i; o.textContent=lbl; df.appendChild(o); var o2=document.createElement("option"); o2.value=i; o2.textContent=lbl; dt.appendChild(o2); });
-      df.value=0; dt.value=35;
+      var df=this._$("yearFrom"), dt=this._$("yearTo");
+      for(var y=2024;y<=2050;y++){
+        var of=document.createElement("option"); of.value=y; of.textContent=y; df.appendChild(of);
+        var ot=document.createElement("option"); ot.value=y; ot.textContent=y; dt.appendChild(ot);
+      }
+      df.value=2024; dt.value=2026;
     }
 
     _saveScenario(name, silent) {
@@ -1431,7 +1444,8 @@
     }
 
     _renderForecast() {
-      var data=this._getWorkingData(), hwP=this._hwParams, dhP=this._dhParams, horizon=this._fcstHorizon;
+      var data=this._getWorkingData(), hwP=this._hwParams, dhP=this._dhParams;
+      var horizon=Math.max(12, this._dateTo-23);
       var rawForecasts={hw:hwMultiplicative(data,hwP.alpha,hwP.beta,hwP.gamma,horizon),dh:dampedHolt(data,dhP.alpha,dhP.beta,dhP.phi,horizon),ols:olsSeasonal(data,horizon),wma:wmaSeasonal(data,horizon)};
       var activeForEns=[]; ["hw","dh","ols","wma"].forEach(function(k){if(rawForecasts[k])activeForEns.push(rawForecasts[k]);}); rawForecasts.ens=ensembleForecast(activeForEns);
       var baseTtv=this._calcTotals().totTtv, histAvg=data.reduce(function(s,v){return s+v;},0)/data.length, scaleFactor=histAvg>0?baseTtv/(histAvg*12):1;
@@ -1448,9 +1462,11 @@
       if(!allVals.length)return;
       var minV=Math.min.apply(null,allVals)*0.9,maxV=Math.max.apply(null,allVals)*1.1,rangeV=maxV-minV||1,totalPts=z[1]-z[0]+1;
       function xP(idx){return padL+((idx-z[0])/(totalPts-1))*cW;} function yP(v){return padT+cH-((v-minV)/rangeV)*cH;}
+      var rangeMonths=z[1]-z[0]+1, xStep=rangeMonths<=24?3:rangeMonths<=60?6:12;
+      function xLbl(i){ if(rangeMonths>60&&i%12===0){return 2024+Math.floor(i/12);}return allLabels[i]; }
       var out=[], defIds=[];
       for(var g=0;g<=4;g++){var gy=padT+(cH/4)*g,gv=maxV-(rangeV/4)*g;out.push('<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="#eef2f6" stroke-dasharray="3,2"/><text x="'+(padL-5)+'" y="'+(gy+3)+'" text-anchor="end" font-size="9" fill="#8899aa">'+fmt(gv/1000,0)+'M</text>');}
-      for(var i=z[0];i<=z[1];i++){if((i%3===0)||i===z[0]||i===z[1])out.push('<text x="'+xP(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="8.5" fill="#8899aa">'+allLabels[i]+'</text>');}
+      for(var i=z[0];i<=z[1];i++){if(i===z[0]||i===z[1]||(i%xStep===0))out.push('<text x="'+xP(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="8.5" fill="#8899aa">'+xLbl(i)+'</text>');}
       var bestFcst=forecasts[this._bestAlgo];
       if(bestFcst){
         var aColor=ALGO_COLORS[this._bestAlgo];
