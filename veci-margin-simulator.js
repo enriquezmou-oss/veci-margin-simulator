@@ -948,14 +948,15 @@
         return;
       }
 
-      var mInfl=m.match(/inflaci[oó]n\s+(?:a(?:l)?\s+)?(-?\d+(?:[.,]\d+)?)\s*%?/);
+      // Parámetros globales — regex tolerantes a typos (inflaci\w* cubre "inflación","inflació","inflacion"...)
+      var mInfl=m.match(/inflaci\w*\s+(?:a(?:l)?\s+)?(-?\d+(?:[.,]\d+)?)\s*%?/);
       if(mInfl){
         var pInfl=parseFloat(mInfl[1].replace(",","."));
         this._props.cogsInflation=pInfl/100; this._$("cogsInflationInput").value=pInfl.toFixed(1); this._recalculate();
         respond('&#10003; Inflación COGS ajustada a <strong>'+fmt(pInfl,1)+'%</strong>.');
         return;
       }
-      var mComm=m.match(/comisi[oó]n\s+(?:a(?:l)?\s+)?(-?\d+(?:[.,]\d+)?)\s*%?/);
+      var mComm=m.match(/comisi\w*\s+(?:a(?:l)?\s+)?(-?\d+(?:[.,]\d+)?)\s*%?/);
       if(mComm){
         var pComm=parseFloat(mComm[1].replace(",","."));
         this._props.commRate=pComm/100; this._$("commRateInput").value=pComm.toFixed(1); this._recalculate();
@@ -969,6 +970,10 @@
         respond('&#10003; Pass-Through ajustado a <strong>'+fmt(pPT,0)+'%</strong>.');
         return;
       }
+      // Near-miss parámetros: "inflación" sin valor, "comisión" sin número, etc.
+      if(/inflaci\w+/.test(m)&&!/\d/.test(m)){ respond('Escribe: <em>Inflación al [N]%</em> — ej. <em>Inflación al 3%</em>'); return; }
+      if(/comisi\w+/.test(m)&&!/\d/.test(m)){ respond('Escribe: <em>Comisión al [N]%</em> — ej. <em>Comisión al 4%</em>'); return; }
+      if(/pass.?through/.test(m)&&!/\d/.test(m)){ respond('Escribe: <em>Pass-through al [N]%</em> — ej. <em>Pass-through al 60%</em>'); return; }
 
       // BU creation — acepta cualquier palabra opcional antes de "bu": "crea una nueva/neuva/otra bu..."
       // Formato: Crea [una/una nueva/...] BU [nombre] [N] pax [ASP]
@@ -1051,7 +1056,21 @@
         return;
       }
 
-      if(this._jouleAiKey){ this._jouleCallAI(msg,respond); return; }
+      if(this._jouleAiKey){
+        // Si en SAC (iframe) no llamar al LLM — mostrar comandos locales disponibles
+        var inSAC2=(function(){ try{ return window.self !== window.top; }catch(e){ return true; } })();
+        if(inSAC2){
+          respond('No reconocí ese comando. Dentro de SAC la IA externa no está disponible, pero estos comandos funcionan siempre:<br/>'
+            +'• <em>Inflación al N%</em> · <em>Comisión al N%</em> · <em>Pass-through al N%</em><br/>'
+            +'• <em>Crea BU [nombre] [N] pax [ASP]</em><br/>'
+            +'• <em>Crea campaña [nombre] mes-mes ±N%</em><br/>'
+            +'• <em>Añade variable [nombre] [val] ke</em><br/>'
+            +'• <em>Guarda/Carga escenario [nombre]</em><br/>'
+            +'• <em>Resumen</em> · <em>Escenarios</em> · <em>Variables del modelo</em>');
+          return;
+        }
+        this._jouleCallAI(msg,respond); return;
+      }
       respond('No he entendido esa consulta.<br/>Escribe <strong>ayuda</strong> para ver todos los comandos disponibles.<br/>Activa un modelo de IA (⚙) para respuestas en lenguaje libre.');
     }
 
