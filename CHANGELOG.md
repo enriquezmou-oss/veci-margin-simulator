@@ -7,7 +7,23 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/) · Versionado:
 
 ---
 
-## [3.6.1] — Diciembre 2026
+## [3.6.5] — Diciembre 2026
+
+### Corregido
+
+#### Joule — Guards de creación de elementos
+- **Bug crítico:** los handlers de consulta `pax`, `ttv`, `mc i`, y `variables` interceptaban los comandos de creación (`crea una bu de cruceros 40 pax 1240`) porque la palabra `pax` aparece en el comando. Ahora todos los query-handlers incluyen la condición `&& !/crea|nueva|añade/` para ceder paso a las regexes de creación.
+
+#### Joule IA — Modelos Groq actualizados
+- **Eliminado** `llama3-8b-8192` (descomisionado por Groq, error 400) del selector de modelos.
+- **Eliminado** `mixtral-8x7b-32768` (deprecado).
+- **`llama-3.3-70b-versatile`** es ahora el primer modelo (default) para Groq — el más estable y recomendado.
+- **Nuevo handler de error 400:** cuando el modelo ha sido descomisionado, Joule sugiere directamente `llama-3.3-70b-versatile` o `gemma2-9b-it`.
+- **Sugerencia del 404 actualizada:** ya no incluye el modelo deprecado `llama3-8b-8192`.
+
+---
+
+## [3.6.1–3.6.4] — Diciembre 2026
 
 ### Mejorado
 

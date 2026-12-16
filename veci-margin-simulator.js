@@ -1,5 +1,5 @@
 (function () {
-  var VERSION = "3.6.1";
+  var VERSION = "3.6.5";
   var TAG_NAME = "com-veci-margin-simulator-v3";
 
   function fmt(n, d) {
@@ -718,10 +718,8 @@
           {id:"mistralai/mistral-7b-instruct-v0.3", label:"Mistral 7B"}
         ],
         groq:[
-          {id:"llama3-8b-8192",             label:"Llama 3 8B (estable)"},
           {id:"llama-3.3-70b-versatile",    label:"Llama 3.3 70B (recomendado)"},
           {id:"llama-3.1-8b-instant",       label:"Llama 3.1 8B instant"},
-          {id:"mixtral-8x7b-32768",         label:"Mixtral 8x7B"},
           {id:"gemma2-9b-it",               label:"Gemma 2 9B"}
         ],
         openrouter:[
@@ -895,19 +893,19 @@
         return;
       }
 
-      if(/\bmc.?i\b|margen.*contribu/.test(m)){
+      if(/\bmc.?i\b|margen.*contribu/.test(m)&&!/crea|nueva|a[ñn]ade/.test(m)){
         respond('MC I total: <strong>'+fmt(t.totMc1,0)+' k€</strong> ('+(t.totTtv>0?fmt((t.totMc1/t.totTtv)*100,1):"0,0")+'% sobre TTV)');
         return;
       }
-      if(/\bttv\b|ingresos|facturaci[oó]n/.test(m)){
+      if(/\bttv\b|ingresos|facturaci[oó]n/.test(m)&&!/crea|nueva|a[ñn]ade/.test(m)){
         respond('TTV Bruto: <strong>'+fmt(t.totTtv,0)+' k€</strong> · Venta Neta: <strong>'+fmt(t.totNetSales,0)+' k€</strong>');
         return;
       }
-      if(/\bpax\b|pasajeros|reservas/.test(m)){
+      if(/\bpax\b|pasajeros|reservas/.test(m)&&!/crea|nueva|a[ñn]ade/.test(m)){
         respond('Pasajeros totales: <strong>'+fmt(t.totPax,0)+' k pax</strong>');
         return;
       }
-      if(/variables?\s*(adicional|modelo|custom|extra)?|ajuste.*modelo|costes.*extra|ingresos.*extra/.test(m)){
+      if(/variables?\s*(adicional|modelo|custom|extra)?|ajuste.*modelo|costes.*extra|ingresos.*extra/.test(m)&&!/crea|nueva|a[ñn]ade/.test(m)){
         if(!self._customVars.length){respond('No hay variables adicionales en el modelo. Usa el panel <strong>Variables del Modelo</strong> para a&ntilde;adir costes o ingresos personalizados.');return;}
         var vLines=self._customVars.map(function(v){
           var types={fixed_ke:'k€ coste',pct_ttv:'% TTV',pct_vn:'% V.Neta',pct_mc1:'% MC I',income_ke:'k€ ingreso'};
@@ -1638,9 +1636,10 @@
         self._jouleHistory.splice(pendingIdx,1);
         var e=String(err.message||err);
         if(/401/.test(e)) respond('&#9888; API Key inválida o expirada. Verifica en <strong>&#9881;</strong>.');
+        else if(/400/.test(e)) respond('&#9888; Modelo descomisionado (400). Selecciona otro en &#9881; — para Groq prueba: <em>llama-3.3-70b-versatile</em> o <em>gemma2-9b-it</em>.');
         else if(/429/.test(e)) respond('&#9888; Límite de peticiones alcanzado. Espera unos segundos.');
         else if(/404/.test(e)){
-          var sugg={groq:'<em>llama3-8b-8192</em> o <em>llama-3.3-70b-versatile</em>',nvidia:'<em>meta/llama-3.1-8b-instruct</em> o <em>meta/llama-3.3-70b-instruct</em>',openrouter:'<em>meta-llama/llama-3.1-8b-instruct:free</em>'};
+          var sugg={groq:'<em>llama-3.3-70b-versatile</em> o <em>gemma2-9b-it</em>',nvidia:'<em>meta/llama-3.1-8b-instruct</em> o <em>meta/llama-3.3-70b-instruct</em>',openrouter:'<em>meta-llama/llama-3.1-8b-instruct:free</em>'};
           respond('&#9888; Modelo no encontrado (404). Puede haber sido reemplazado.<br/>Prueba en &#9881; con: '+(sugg[self._jouleAiProvider]||'otro modelo disponible en el proveedor')+'.');
         }
         else if(/fetch|network|Failed|blocked|CSP|Content Security/i.test(e)) respond('&#9888; <strong>Llamada bloqueada.</strong> Si estás en SAC, el CSP impide llamadas externas desde iframes.<br/>Abre <a href="https://enriquezmou-oss.github.io/veci-margin-simulator/" target="_blank" style="color:#0070f2;">GitHub Pages</a> en otra pestaña para usar la IA directamente.');
